@@ -2210,6 +2210,110 @@ html,body{overflow-x:hidden;}
 #page-absence-form .card + .card{margin-top:0!important;}
 .card:has(#admin-comptes-list),#page-admin-comptes .card{max-width:100%;min-width:0;}
 @media(max-width:900px){#page-absence-form .card + .card,#page-absence-form .card:first-of-type{grid-column:auto!important;grid-row:auto!important;}}
+/* ═══ Pointeuse : Mon service ═══ */
+.ms-hero{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:0!important;padding:0!important;border-radius:26px!important;background:rgba(14,22,38,.6)!important;border:1px solid var(--bf-line)!important;}
+.ms-hero.on{background:rgba(12,34,30,.6)!important;border-color:rgba(82,217,139,.35)!important;}
+.ms-ring{width:auto!important;height:auto!important;padding:30px 34px;border-right:1px dashed rgba(125,187,255,.25);display:flex;flex-direction:column;justify-content:center;gap:6px;}
+.ms-ring-spin{display:none!important;}
+.ms-ring-in{position:static!important;inset:auto!important;border-radius:0!important;background:none!important;border:0!important;align-items:flex-start!important;text-align:left!important;padding:0!important;}
+.ms-ring-badge{display:inline-block;margin-top:8px;padding:6px 14px;border-radius:999px;background:rgba(255,255,255,.07);font-size:15px;}
+.ms-hero.on .ms-ring-badge{background:rgba(82,217,139,.18);color:#7CF0AE;}
+.ms-elapsed{font-family:var(--font-mono)!important;font-size:46px!important;}
+.ms-clock{font-family:var(--font-mono);font-size:56px;font-weight:500;color:#fff;letter-spacing:-.02em;line-height:1;}
+.ms-clock small{display:block;margin-top:6px;font-family:var(--font-body);font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#7F93B3;}
+.ms-hero-side{padding:30px 34px;justify-content:center;gap:10px!important;}
+.ms-hero-title{font-size:13px!important;letter-spacing:.12em;text-transform:uppercase;color:#7DBBFF!important;}
+.ms-hero-side .service-btn{height:68px;border-radius:20px!important;font-size:17px!important;margin-top:10px!important;}
+.ms-month{border-radius:22px!important;background:rgba(14,22,38,.55)!important;border:1px solid var(--bf-line)!important;}
+.ms-month-val{font-family:var(--font-mono)!important;font-weight:500!important;color:#7DBBFF!important;}
+@media(max-width:700px){.ms-hero{grid-template-columns:1fr!important;}.ms-ring{border-right:0;border-bottom:1px dashed rgba(125,187,255,.25);padding:22px 20px;}.ms-hero-side{padding:22px 20px;}.ms-clock{font-size:44px;}}
+/* ═══ v6 : structures de pages ═══ */
+/* Formulaires + historique : historique sous le formulaire, formulaire pleine largeur en 3 colonnes */
+.form-split{display:flex!important;flex-direction:column!important;gap:20px!important;}
+.form-split > .card{width:100%!important;max-width:none!important;}
+.form-main .field-row-2{grid-template-columns:repeat(3,minmax(0,1fr))!important;}
+#doc-incident-history,.form-side .card-body{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px;}
+.form-side .arch-bar{grid-column:1/-1;}
+.form-side .empty{grid-column:1/-1;}
+/* Évaluations : score en barre horizontale au-dessus de la grille */
+.ev-layout{display:flex!important;flex-direction:column!important;gap:18px!important;}
+.ev-side{order:-1;position:static!important;width:100%!important;display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:16px 22px;border-radius:24px;background:linear-gradient(110deg,rgba(45,155,255,.18),rgba(14,22,38,.6));border:1px solid var(--bf-line);}
+.ev-side-in{display:flex!important;align-items:center;gap:22px;flex:1;min-width:260px;background:none!important;border:0!important;padding:0!important;}
+.ev-ring{width:70px!important;height:70px!important;flex-shrink:0;margin:0!important;}
+.ev-side .btn-full{width:auto!important;padding:12px 26px!important;}
+.ev-cat{border-radius:22px!important;}
+/* Notes de service : saisie en bandeau, notes en grille de post-it */
+.ns-layout{display:flex!important;flex-direction:column-reverse!important;gap:20px!important;}
+#ns-create-card{width:100%!important;max-width:none!important;position:static!important;}
+#ns-create-card .card-body{display:grid;grid-template-columns:1fr 1fr 1.4fr auto;gap:14px;align-items:end;}
+#ns-create-card .field-row-2{display:contents;}
+#ns-create-card .card-body > .field:nth-of-type(n+2){grid-column:auto;}
+#ns-list{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))!important;gap:16px!important;}
+.ns-note{border-radius:4px 22px 22px 22px!important;border-left:0!important;border-top:4px solid #2D9BFF!important;}
+@media(max-width:900px){#ns-create-card .card-body{grid-template-columns:1fr;}}
+/* Effectifs : bandeau coloré à gauche au lieu du liseré haut */
+.eff-card{border-top:0!important;border-left:5px solid #2D9BFF!important;border-radius:6px 22px 22px 6px!important;}
+/* Cartes pro : lignes pleine largeur */
+#cpg-list{display:flex!important;flex-direction:column;gap:10px;}
+#cpg-list .cp-row{border-radius:999px 24px 24px 999px!important;}
+#cpg-list .cp-row .card-body{display:flex!important;align-items:center;gap:16px;}
+/* Journal / paramètres : une colonne, sections séparées par des filets */
+#page-journal.active > .card{background:none!important;border:0!important;border-top:1px solid var(--bf-line)!important;border-radius:0!important;padding-top:10px;}
+/* Tableau de bord : un seul bandeau d'indicateurs */
+.kpi-row{gap:0!important;border:1px solid var(--bf-line);border-radius:24px;overflow:hidden;background:var(--bf-glass);}
+.kpi{border:0!important;border-right:1px solid var(--bf-line)!important;border-radius:0!important;background:none!important;box-shadow:none!important;}
+.kpi:last-child{border-right:0!important;}
+.kpi-ico{border-radius:50%!important;}
+/* Comptes : liste en rangées */
+.admin-grid{display:flex!important;flex-direction:column!important;gap:18px!important;}
+/* Accueil : direct à gauche, fil à droite ; cartes en colonnes */
+.hp{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:0!important;border-radius:26px!important;overflow:hidden;}
+.hp-live{border-right:1px solid var(--bf-line);}
+.hm-grid{column-count:3;column-gap:16px;display:block!important;}
+.hm-card{break-inside:avoid;margin-bottom:16px;display:block!important;border-radius:24px 24px 24px 4px!important;}
+@media(max-width:900px){.hp{grid-template-columns:1fr!important;}.hm-grid{column-count:1;}.form-main .field-row-2{grid-template-columns:1fr!important;}.ev-side{padding:14px;}}
+#ns-create-card .card-body{display:block!important;}
+#ns-create-card .field-row-2{display:grid!important;grid-template-columns:1fr 1fr;gap:14px;}
+#ns-list-col,.ev-main,.ev-layout > *{width:100%!important;max-width:none!important;box-sizing:border-box;min-width:0;}
+.ev-leg{flex-wrap:wrap!important;max-width:100%;}
+@media(max-width:700px){.ev-side{flex-direction:column;align-items:stretch;}.ev-side-in{min-width:0;}.ev-leg{display:flex;flex-wrap:wrap;gap:6px 12px;}}
+@media(max-width:700px){.ev-leg{display:none!important;}.ev-side-in{flex-wrap:wrap;}}
+/* Dossier : fiche à deux colonnes */
+#dossier-own-content,#dossier-other-content{column-count:auto!important;display:block!important;}
+.dos-grid{display:grid;grid-template-columns:330px minmax(0,1fr);gap:22px;align-items:start;}
+.dos-side{position:sticky;top:160px;display:flex;flex-direction:column;gap:14px;}
+.dos-side > *{margin:0!important;max-width:none!important;}
+.dos-side .card{border-radius:28px!important;background:linear-gradient(170deg,rgba(45,155,255,.22),rgba(14,22,38,.7))!important;text-align:center;}
+.dos-head{flex-direction:column!important;align-items:center!important;text-align:center;gap:12px!important;}
+.dos-avatar{width:104px!important;height:104px!important;border-radius:50%!important;font-size:34px!important;}
+.dos-name{font-size:26px!important;}
+.dos-side > div:nth-child(2){margin:6px 4px 0!important;text-align:left;}
+.dos-stats{display:flex!important;flex-direction:column!important;gap:0!important;border:1px solid var(--bf-line);border-radius:22px;overflow:hidden;background:var(--bf-glass);}
+.dos-stat{display:flex!important;justify-content:space-between;align-items:center;gap:10px;border:0!important;border-bottom:1px solid var(--bf-line)!important;border-radius:0!important;background:none!important;padding:14px 18px!important;}
+.dos-stat:last-child{border-bottom:0!important;}
+.dos-stat-val{font-family:var(--font-mono);font-size:20px!important;}
+.dos-main{display:flex;flex-direction:column;gap:16px;min-width:0;}
+.dos-main > *{margin:0!important;max-width:none!important;}
+@media(max-width:1000px){.dos-grid{grid-template-columns:1fr;}.dos-side{position:static;}}
+/* Calendrier : mois compact + agenda */
+.cal2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr);gap:24px;align-items:start;}
+.cal-grid{gap:4px!important;}
+.cal-cell{min-height:62px!important;border-radius:12px!important;padding:5px!important;}
+.cal-evt{font-size:0!important;width:8px;height:8px;padding:0!important;border-radius:50%!important;display:inline-block;margin:2px 2px 0 0!important;}
+.cal-evt.mine{background:#52D98B!important;}
+.cal-right{position:sticky;top:160px;border-radius:24px;background:rgba(14,22,38,.55);border:1px solid var(--bf-line);padding:18px 18px 12px;}
+.cal-ag-h{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#7DBBFF;font-weight:700;margin-bottom:12px;}
+.cal-ag-empty{color:#7F93B3;font-size:13px;padding:14px 0;}
+.cal-ag{display:flex;gap:14px;align-items:center;padding:10px 4px;border-top:1px solid rgba(125,187,255,.12);cursor:pointer;}
+.cal-ag:hover .cal-ag-n{color:#7DBBFF;}
+.cal-ag.past{opacity:.5;}
+.cal-ag-d{width:52px;flex-shrink:0;text-align:center;border-radius:14px;padding:6px 0;background:rgba(45,155,255,.14);}
+.cal-ag.mine .cal-ag-d{background:rgba(82,217,139,.2);}
+.cal-ag-d b{display:block;font-family:var(--font-display);font-size:22px;line-height:1;}
+.cal-ag-d span{font-size:10px;text-transform:uppercase;color:#9CB0CC;}
+.cal-ag-n{font-weight:700;}
+.cal-ag-t{font-size:12px;color:#7F93B3;}
+@media(max-width:900px){.cal2{grid-template-columns:1fr;}.cal-right{position:static;}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
@@ -2650,6 +2754,7 @@ html,body{overflow-x:hidden;}
           </div>
         </div>
         <div class="ms-hero-side">
+          <div class="ms-clock" id="ms-clock">--:--<small></small></div>
           <div class="ms-hero-title">Console de service</div>
           <div class="ms-hero-text">Prenez votre service dès que vous êtes disponible : vos heures sont comptées automatiquement.</div>
           <button id="btn-prise-service" class="service-btn service-btn-start" onclick="toggleService()">🟢 Prendre le service</button>
@@ -8692,10 +8797,13 @@ async function refreshNoelFlag() {
     landingContent.event_music = p.event_music || {};
     landingContent.event_msg = p.event_msg || {};
     const now = curEvent();
-    if(now!==before || (now && evMsg(now)!==msgBefore)) { renderLanding(); applyNoelTheme(); }
+    if(now!==before || (now && evMsg(now)!==msgBefore)) { renderLanding(); applyNoelTheme(); if(typeof updateTopbarBranding==='function') updateTopbarBranding(); }
   } catch(_) {}
 }
-setInterval(()=>{ if(!document.hidden) refreshNoelFlag(); }, 60000);
+setInterval(()=>{ if(!document.hidden) refreshNoelFlag(); }, 8000);
+document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) refreshNoelFlag(); });
+window.addEventListener("focus", ()=>refreshNoelFlag());
+setInterval(()=>{ const c=document.getElementById("ms-clock"); if(!c) return; const d=new Date(); c.firstChild.nodeValue=d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}); c.querySelector("small").textContent=d.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"}); }, 1000);
 async function loadLandingContent() {
   try {
     const rows = await sb("site_config?select=*&cle=eq.landing_content&limit=1");
@@ -12409,7 +12517,7 @@ async function renderCalendrier() {
   const first = new Date(y, m, 1);
   const monthName = first.toLocaleDateString("fr-FR",{month:"long"});
   const blanks = (first.getDay()+6)%7;
-  let html = `<div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap;">
+  let html = `<div class="cal2"><div class="cal-left"><div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap;">
       <button class="btn btn-ghost btn-sm" onclick="calNav(-1)">←</button>
       <div style="font-family:var(--font-serif);font-size:24px;font-weight:700;color:#fff;min-width:190px;text-align:center;">${monthName.charAt(0).toUpperCase()+monthName.slice(1)} ${y}</div>
       <button class="btn btn-ghost btn-sm" onclick="calNav(1)">→</button>
@@ -12430,7 +12538,12 @@ async function renderCalendrier() {
       ${evs.length>3?`<div style="font-size:9px;color:var(--text3);">+${evs.length-3} autre(s)</div>`:""}
     </div>`;
   }
-  html += `</div>`;
+  html += `</div></div><div class="cal-right"><div class="cal-ag-h">Agenda du mois</div>`;
+  const _evs = calEvents.slice().sort((p,q)=>String(p.date_evenement+(p.heure_debut||"")).localeCompare(String(q.date_evenement+(q.heure_debut||""))));
+  if(!_evs.length) html += `<div class="cal-ag-empty">Aucun évènement ce mois-ci.</div>`;
+  _evs.forEach(e=>{ const dd=new Date(e.date_evenement+"T12:00:00"); const mine = calPresences.some(p=>String(p.evenement_id)===String(e.id) && p.agent_nom===me && p.inscription==="Inscrit");
+    html += `<div class="cal-ag${e.date_evenement<today?" past":""}${mine?" mine":""}" onclick="calOpenEvent('${e.id}')"><div class="cal-ag-d"><b>${dd.getDate()}</b><span>${dd.toLocaleDateString("fr-FR",{weekday:"short"})}</span></div><div class="cal-ag-i"><div class="cal-ag-n">${mine?"✅ ":""}${esc(e.nom)}</div><div class="cal-ag-t">${esc(evtPlage(e)||"Toute la journée")}</div></div></div>`; });
+  html += `</div></div>`;
   el.innerHTML = html;
   if(window._calOpenAfter) { const id = window._calOpenAfter; window._calOpenAfter = null; calOpenEvent(id); }
 }
@@ -12835,7 +12948,7 @@ async function renderDossier(el, compteId, isOwn) {
       </div>`;
     }
 
-    el.innerHTML = `
+    el.innerHTML = `<div class="dos-grid"><aside class="dos-side">
       <div class="card" style="max-width:760px;margin-bottom:16px;">
         <div class="card-body">
           <div class="dos-head">
@@ -12860,6 +12973,7 @@ async function renderDossier(el, compteId, isOwn) {
         <div class="dos-stat"><div class="dos-stat-lbl">Moyenne évaluations</div><div class="dos-stat-val">${moyPct===null ? "—" : `⭐ ${(moyPct/20).toFixed(1)}<span style="font-size:14px;color:var(--text2);"> /5</span>`}</div></div>
       </div>
 
+</aside><div class="dos-main">
       <div class="card" style="max-width:760px;margin-bottom:16px;">
         <div class="card-hdr"><div class="card-hdr-title">⭐ Évaluations récentes</div>${isOwn?`<button class="btn btn-ghost btn-sm" onclick="goPage('mes-evaluations')">Tout voir →</button>`:""}</div>
         <div class="card-body">${evHtml}</div>
@@ -12880,7 +12994,7 @@ async function renderDossier(el, compteId, isOwn) {
           ${ancienneteHtml}
           ${tlHtml}
         </div>
-      </div>`;
+      </div></div></div>`;
   } catch(e) { el.innerHTML = '<div class="empty"><p>Erreur de chargement du dossier.</p></div>'; console.warn("renderDossier:", e); }
 }
 async function ajouterDossierNote(compteId) {
