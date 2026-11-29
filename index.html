@@ -2662,15 +2662,15 @@ html,body{overflow-x:hidden;}
     <details class="agents-manage" id="agents-manage-wrap">
       <summary class="am-sum"><div style="font-size:12px;font-weight:700;color:#A8CFEA;display:flex;align-items:center;gap:8px;">
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
-        <span id="agents-manage-title">Dépanneurs disponibles (menus déroulants)</span>
+        <span id="agents-manage-title">Agents disponibles (menus déroulants)</span>
       </div></summary>
       <div style="height:10px"></div>
       <div class="agents-chips" id="agents-chips"></div>
       <div class="add-agent-row" id="add-agent-row" style="display:none;">
-        <input class="add-agent-inp" id="new-agent-inp" placeholder="Ajouter un dépanneur…" maxlength="40" onkeydown="if(event.key==='Enter')addAgent()">
+        <input class="add-agent-inp" id="new-agent-inp" placeholder="Ajouter un agent…" maxlength="40" onkeydown="if(event.key==='Enter')addAgent()">
         <button class="add-agent-btn" onclick="addAgent()">+ Ajouter</button>
       </div>
-      <div id="agents-readonly-note" style="display:none;font-size:11px;color:var(--text3);font-style:italic;margin-top:4px;">La gestion des dépanneurs est réservée au Responsable et au PDG.</div>
+      <div id="agents-readonly-note" style="display:none;font-size:11px;color:var(--text3);font-style:italic;margin-top:4px;">La gestion des agents est réservée au Responsable et au PDG.</div>
     </details>
 
     <div class="patrol-table-wrap" id="patrol-table-wrap"></div>
@@ -2711,7 +2711,7 @@ html,body{overflow-x:hidden;}
   <!-- PAGE ABSENCES (gestion) -->
   <div class="page" id="page-absences-gestion">
     <div class="page-title">Gestion des <span>absences</span></div>
-    <div class="page-sub" id="absences-page-sub">Toutes les déclarations d'absence soumises par les dépanneurs.</div>
+    <div class="page-sub" id="absences-page-sub">Toutes les déclarations d'absence soumises par les agents de sécurité.</div>
     <div class="stats-bar" id="absence-stats"></div>
     <div id="absences-list"></div>
   </div>
@@ -2752,7 +2752,7 @@ html,body{overflow-x:hidden;}
           <h3><i>3</i>Votre profil</h3>
           <div class="cf-yn">
             <div class="yn-row" style="padding-top:0;">
-              <div class="yn-label" id="cand-licence-label">Possédez-vous une licence de dépanneur ?</div>
+              <div class="yn-label" id="cand-licence-label">Possédez-vous une carte professionnelle d'agent de sécurité ?</div>
               <div class="yn-btns">
                 <button class="yn-btn yes" data-field="licence" data-val="O" onclick="toggleYN(this)">Oui</button>
                 <button class="yn-btn no"  data-field="licence" data-val="N" onclick="toggleYN(this)">Non</button>
@@ -2844,7 +2844,7 @@ html,body{overflow-x:hidden;}
   <!-- PAGE LOGS DE SERVICE (PDG + Responsable) -->
   <div class="page" id="page-logs-service">
     <div class="page-title">Logs de <span>service</span></div>
-    <div class="page-sub" id="logs-page-sub">Historique complet des prises et fins de service de tous les dépanneurs.</div>
+    <div class="page-sub" id="logs-page-sub">Historique complet des prises et fins de service de tous les agents de sécurité.</div>
     <div class="stats-bar" id="logs-stats"></div>
     <div class="stats-bar" id="logs-stats-mois" style="margin-bottom:16px;"></div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;align-items:center;" id="logs-sort-bar"></div>
@@ -3097,7 +3097,7 @@ html,body{overflow-x:hidden;}
               <div class="field"><label>Numéro de facture</label><input id="fact-numero" disabled></div>
               <div class="field"><label>Date de la prestation</label><input id="fact-date-evt" type="date"></div>
             </div>
-            <div class="field"><label>Objet / Description de la prestation</label><input id="fact-objet" placeholder="Ex : Dépannage véhicule, remorquage…"></div>
+            <div class="field"><label>Objet / Description de la prestation</label><input id="fact-objet" placeholder="Ex : Gardiennage, surveillance d'événement…"></div>
           </div>
         </div>
 
@@ -3694,11 +3694,11 @@ html,body{overflow-x:hidden;}
   <!-- PAGE ÉVALUATIONS AGENTS (Responsable/PDG) -->
   <div class="page" id="page-evaluations">
     <div class="page-title">Évaluations <span>des agents</span></div>
-    <div class="page-sub" id="eval-page-sub">Grille de notation standardisée pour les dépanneurs.</div>
+    <div class="page-sub" id="eval-page-sub">Grille de notation standardisée pour les agents de sécurité.</div>
     <div class="ev-layout">
       <div class="ev-main">
         <div class="ev-meta">
-          <div class="field" style="flex:1;min-width:220px;margin:0;"><label id="eval-agent-label">Dépanneur évalué *</label><input id="eval-agent" placeholder="Prénom NOM" list="eval-agents-list"><datalist id="eval-agents-list"></datalist></div>
+          <div class="field" style="flex:1;min-width:220px;margin:0;"><label id="eval-agent-label">Agent de sécurité évalué *</label><input id="eval-agent" placeholder="Prénom NOM" list="eval-agents-list"><datalist id="eval-agents-list"></datalist></div>
           <div class="field" style="width:190px;margin:0;"><label>Date</label><input type="date" id="eval-date"></div>
         </div>
         <div id="eval-grid"></div>
@@ -3724,7 +3724,7 @@ html,body{overflow-x:hidden;}
       <button class="btn btn-sm btn-primary" id="doc-tab-convocation" onclick="setDocTab('convocation')">📋 Convocation</button>
       <button class="btn btn-sm btn-ghost" id="doc-tab-avertissement" onclick="setDocTab('avertissement')">⚠️ Avertissement</button>
       <button class="btn btn-sm btn-ghost" id="doc-tab-licenciement" onclick="setDocTab('licenciement')">🚫 Licenciement</button>
-      <button class="btn btn-sm btn-ghost" id="doc-tab-courrier" onclick="setDocTab('courrier')">✉️ Courrier Dépannage</button>
+      <button class="btn btn-sm btn-ghost" id="doc-tab-courrier" onclick="setDocTab('courrier')">✉️ Courrier BlueForce</button>
       <button class="btn btn-sm btn-ghost" id="doc-tab-courrier_dg" onclick="setDocTab('courrier_dg')" style="display:none;">🏛️ Courrier Direction Générale</button>
     </div>
 
@@ -3733,7 +3733,7 @@ html,body{overflow-x:hidden;}
       <div class="card-body">
         <div class="field-row-2">
           <div class="field"><label>Référence (auto)</label><input id="conv-ref" disabled placeholder="Générée à l'enregistrement"></div>
-          <div class="field"><label id="conv-agent-label">Nom du dépanneur *</label><input id="conv-agent" placeholder="Prénom NOM"></div>
+          <div class="field"><label id="conv-agent-label">Nom de l'agent de sécurité *</label><input id="conv-agent" placeholder="Prénom NOM"></div>
         </div>
         <div class="field-row-2">
           <div class="field"><label>Date du document *</label><input id="conv-date" type="date"></div>
@@ -3757,7 +3757,7 @@ html,body{overflow-x:hidden;}
       <div class="card-body">
         <div class="field-row-2">
           <div class="field"><label>Référence (auto)</label><input id="avt-ref" disabled placeholder="Générée à l'enregistrement"></div>
-          <div class="field"><label id="avt-agent-label">Nom du dépanneur *</label><input id="avt-agent" placeholder="Prénom NOM"></div>
+          <div class="field"><label id="avt-agent-label">Nom de l'agent de sécurité *</label><input id="avt-agent" placeholder="Prénom NOM"></div>
         </div>
         <div class="field-row-2">
           <div class="field"><label>Date du document *</label><input id="avt-date" type="date"></div>
@@ -3786,7 +3786,7 @@ html,body{overflow-x:hidden;}
       <div class="card-body">
         <div class="field-row-2">
           <div class="field"><label>Référence (auto)</label><input id="lic-ref" disabled></div>
-          <div class="field"><label id="lic-agent-label">Nom du dépanneur *</label><input id="lic-agent" placeholder="Prénom NOM"></div>
+          <div class="field"><label id="lic-agent-label">Nom de l'agent de sécurité *</label><input id="lic-agent" placeholder="Prénom NOM"></div>
         </div>
         <div class="field-row-2">
           <div class="field"><label>Date du document *</label><input id="lic-date" type="date"></div>
@@ -3803,7 +3803,7 @@ html,body{overflow-x:hidden;}
     </div>
 
     <div class="card doc-subform" id="doc-form-courrier" style="max-width:760px;display:none;">
-      <div class="card-hdr"><div class="card-hdr-title" id="doc-courrier-title">✉️ Nouveau — Courrier Dépannage</div></div>
+      <div class="card-hdr"><div class="card-hdr-title" id="doc-courrier-title">✉️ Nouveau — Courrier BlueForce</div></div>
       <div class="card-body">
         <div class="field-row-2">
           <div class="field"><label>Référence (auto)</label><input id="cou-ref" disabled></div>
@@ -3865,7 +3865,7 @@ html,body{overflow-x:hidden;}
           <div class="field"><label>Lieu de l'incident *</label><input id="inc-lieu" placeholder="Zone, secteur…"></div>
         </div>
         <div class="field-row-2">
-          <div class="field"><label id="inc-agents-label">Dépanneur(s) impliqué(s)</label><input id="inc-agents" placeholder="Noms des dépanneurs présents…"></div>
+          <div class="field"><label id="inc-agents-label">Agent(s) de sécurité impliqué(s)</label><input id="inc-agents" placeholder="Noms des agents présents…"></div>
           <div class="field"><label>Personne(s) impliquée(s)</label><input id="inc-personnes" placeholder="Noms / descriptions…"></div>
         </div>
         <div class="field"><label>Description des faits *</label><textarea id="inc-desc" rows="5" placeholder="Décrivez chronologiquement les faits…"></textarea></div>
@@ -4022,7 +4022,7 @@ html,body{overflow-x:hidden;}
     <div class="field-row-2">
       <div class="field"><label>Disponible dès</label><input id="ent-dispo" placeholder="Ex : immédiatement, semaine prochaine…"></div>
       <div class="field">
-        <label id="ent-experience-label">Expérience dépannage</label>
+        <label id="ent-experience-label">Expérience en sécurité</label>
         <select id="ent-experience">
           <option value="">— Sélectionner —</option>
           <option value="Aucune">Aucune</option>
@@ -4601,7 +4601,7 @@ async function testerWebhookDiscord(svc) {
 // Rôle Discord mentionné (ping → vraie notification sur téléphone) pour les alertes de sécurité
 const SECURITY_ALERT_ROLE_ID = "";
 // Rôle Discord pingé à la création d'un évènement : celui des agents de la filiale concernée
-// (Sécurité, Dépanneur, Ambulancier ; le rôle « DIR » est celui de Balisage).
+// (Sécurité, Agent de sécurité, Ambulancier ; le rôle « DIR » est celui de Balisage).
 const EVENT_PING_ROLES = {
   securite:  "",
 };
@@ -4923,7 +4923,7 @@ function closeEvalDetail() {
 
 // ─── DOCUMENTS OFFICIELS (Convocation/Avertissement, Licenciement, Courrier, Rapport d'incident) ──
 const DOC_PREFIX = {convocation:"CON", avertissement:"AVT", licenciement:"LIC", courrier:"COU", courrier_dg:"CDG", incident:"INC"};
-const DOC_LABEL  = {convocation:"Convocation", avertissement:"Avertissement", licenciement:"Licenciement", courrier:"Courrier Dépannage", courrier_dg:"Courrier — Direction Générale", incident:"Rapport d'incident"};
+const DOC_LABEL  = {convocation:"Convocation", avertissement:"Avertissement", licenciement:"Licenciement", courrier:"Courrier BlueForce", courrier_dg:"Courrier — Direction Générale", incident:"Rapport d'incident"};
 const DOC_COLOR  = {convocation:"#8B5A2B", avertissement:"#8B5A2B", licenciement:"#7B1F1F", courrier:"#1F4E7B", courrier_dg:"#7D3C98", incident:"#7B1F1F"};
 
 function prefillDocDates() {
@@ -10235,7 +10235,7 @@ async function openEntretien(candidatureId) {
 
   const cRow = candidatures.find(x=>String(x.id)===String(candidatureId));
   const expLbl = document.getElementById("ent-experience-label");
-  const EXP_DOMAIN = {securite:"sécurité", depannage:"dépannage", rescue:"secours", balisage:"balisage"};
+  const EXP_DOMAIN = {securite:"sécurité", depannage:"sécurité", rescue:"secours", balisage:"balisage"};
   if(expLbl) expLbl.textContent = "Expérience "+(EXP_DOMAIN[cRow?.service||myService()]||"");
   if(cRow) {
     document.getElementById("ent-prenom-nom").value = `${cRow.prenom||""} ${cRow.nom||""}`.trim();
