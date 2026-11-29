@@ -1994,6 +1994,18 @@ input,select,textarea{border-radius:3px!important;}
 .pb-count i{border-radius:0!important;transform:rotate(45deg);}
 @media(max-width:1000px){.pb-card{grid-template-columns:1fr!important;grid-template-areas:"head" "since" "leds" "crew" "foot";}.pb-crew{grid-template-columns:1fr!important;}}
 
+
+@media(max-width:700px){
+.lp-nav{flex-wrap:wrap;gap:10px;padding:14px 16px!important;}
+.lp-links{display:none!important;}
+.lp-nav-brand{font-size:16px!important;}
+.lp-nav-brand img{height:34px!important;}
+.lp-admin-link{font-size:11px!important;padding:6px 10px!important;}
+.lp-nav-login{padding:8px 16px!important;font-size:13px!important;}
+.lp-kicker{font-size:10px!important;letter-spacing:.08em!important;}
+.lp-hero-title{font-size:clamp(44px,15vw,72px)!important;}
+.lp-board{display:none!important;}
+}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
@@ -3679,11 +3691,12 @@ const ALLOWED_HOSTNAMES = [
   "blueforce-security.github.io",
   "localhost", "127.0.0.1" // laissés pour vos propres tests locaux (lancez un serveur local, ex. `python3 -m http.server`, plutôt que d'ouvrir le fichier par double-clic)
 ];
-if(!ALLOWED_HOSTNAMES.includes(window.location.hostname)) {
-  document.documentElement.innerHTML = "";
-  document.write("<body style='background:#0A0E14;color:#F08080;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;text-align:center;padding:20px;'><div>⚠️ Ce site n'est pas autorisé à s'exécuter sur ce domaine.</div></body>");
+const _host = window.location.hostname;
+if(!(ALLOWED_HOSTNAMES.includes(_host) || /\.github\.io$/.test(_host))) {
+  document.body.innerHTML = "<div style='position:fixed;inset:0;background:#0A0E14;color:#F08080;font-family:sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;'><div>⚠️ Ce site n'est pas autorisé sur ce domaine.<br><br><small style='color:#8D9BB0'>Domaine détecté : "+_host+"<br>Ajoutez-le dans ALLOWED_HOSTNAMES (index.html).</small></div></div>";
   throw new Error("Domaine non autorisé");
 }
+
 document.addEventListener("contextmenu", e=>e.preventDefault());
 document.addEventListener("keydown", e=>{
   const k = e.key.toLowerCase();
