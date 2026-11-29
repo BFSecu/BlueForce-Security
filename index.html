@@ -2152,6 +2152,64 @@ html,body{overflow-x:hidden;}
  .stats-bar{grid-template-columns:1fr 1fr;}
 }
 .absence-item,.cand-item{max-width:none!important;width:100%!important;box-sizing:border-box;}
+/* ═══ v5 : langage de page différent ═══ */
+/* Titre : plus de cadre ni de barre noire */
+.page > .page-title,.page > .page-title + .page-sub{background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;overflow:visible!important;}
+.page > .page-title{padding:0 0 0 20px!important;margin:0 0 4px!important;font-size:38px!important;display:block!important;position:relative;}
+.page > .page-title::before{position:absolute!important;left:0;top:6px;width:6px!important;height:calc(100% - 12px)!important;min-height:30px;border-radius:3px!important;box-shadow:none!important;background:linear-gradient(#2D9BFF,#0A6CE8)!important;}
+.page > .page-title::after{display:none!important;}
+.page > .page-title + .page-sub{padding:0 0 0 20px!important;margin:0 0 26px 0!important;font-size:14px!important;}
+/* Plus de grand cadre autour des pages */
+.page.active{background:none!important;border:0!important;border-radius:0!important;padding:8px 26px 30px!important;min-height:0!important;margin:0!important;}
+/* Cartes : titre libre, pas de bandeau */
+.card{background:rgba(14,22,38,.55)!important;border:1px solid rgba(125,187,255,.12)!important;border-radius:22px!important;}
+.card-hdr{background:none!important;border:0!important;padding:20px 24px 0!important;}
+.card-hdr-title{font-size:15px!important;letter-spacing:.08em;color:#CFE3FF;}
+.card-body{padding:16px 24px 22px!important;}
+/* Mon service : console pleine largeur puis deux blocs */
+.ms-wrap{display:flex!important;flex-direction:column;gap:18px!important;}
+.ms-col{display:grid!important;grid-template-columns:1fr 1.4fr;gap:18px;align-items:stretch;}
+.ms-hero{padding:30px 36px!important;}
+/* Absence : formulaire à gauche, suivi à droite */
+#page-absence-form.active{display:grid!important;grid-template-columns:minmax(0,430px) minmax(0,1fr);column-gap:22px;align-items:start;}
+#page-absence-form > .page-title,#page-absence-form > .page-sub{grid-column:1/-1;}
+#page-absence-form .field-row-2{grid-template-columns:1fr 1fr!important;}
+/* Dossier perso */
+#dossier-own-content > div:first-child{border-radius:26px!important;background:linear-gradient(120deg,rgba(45,155,255,.2),rgba(14,22,38,.6))!important;}
+/* Hiérarchie : lignes horizontales */
+.hier-section{background:none!important;border:0!important;border-radius:0!important;margin-bottom:26px!important;}
+.hier-section-hdr{background:none!important;border:0!important;border-bottom:1px solid var(--bf-line)!important;border-radius:0!important;padding:0 0 10px!important;}
+.hier-grid{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))!important;padding:16px 0 0!important;}
+.hier-row{flex-direction:row!important;text-align:left!important;align-items:center!important;padding:12px 16px!important;border-radius:999px 26px 26px 999px!important;gap:14px!important;}
+.hier-row::before,.hier-row::after{display:none!important;}
+.hier-row-avatar{width:50px!important;height:50px!important;border-radius:50%!important;flex-shrink:0;}
+.hier-row-info{text-align:left!important;width:auto!important;flex:1;}
+.hier-row-actions{width:auto!important;}
+.hier-row:hover{transform:translateX(4px)!important;}
+@media(max-width:900px){
+ .ms-col{grid-template-columns:1fr;}
+ #page-absence-form.active{display:block!important;}
+ .page.active{padding:6px 14px 24px!important;}
+ .page > .page-title{font-size:28px!important;}
+ .hier-grid{grid-template-columns:1fr!important;}
+}
+#page-absence-form.page.active{display:grid!important;}
+#page-absence-form .card:nth-of-type(2){grid-column:2;grid-row:2 / span 1;}
+.ms-wrap,.ms-hero,.ms-col{width:100%!important;max-width:none!important;box-sizing:border-box;}
+.ms-col > *{min-width:0;}
+#page-absence-form .card + .card{grid-column:2!important;grid-row:2!important;}
+#page-absence-form .card:first-of-type{grid-column:1;grid-row:2;}
+.hier-grid{grid-template-columns:repeat(auto-fill,minmax(400px,1fr))!important;}
+.hier-row{flex-wrap:wrap;}
+.hier-row-name{white-space:normal;}
+@media(max-width:900px){.hier-grid{grid-template-columns:1fr!important;}}
+#page-absence-form > .page-title{grid-row:1!important;}
+#page-absence-form > .page-sub{grid-row:2!important;}
+#page-absence-form .card:first-of-type{grid-row:3!important;}
+#page-absence-form .card + .card{grid-row:3!important;}
+#page-absence-form .card + .card{margin-top:0!important;}
+.card:has(#admin-comptes-list),#page-admin-comptes .card{max-width:100%;min-width:0;}
+@media(max-width:900px){#page-absence-form .card + .card,#page-absence-form .card:first-of-type{grid-column:auto!important;grid-row:auto!important;}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
