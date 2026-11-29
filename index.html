@@ -2314,6 +2314,75 @@ html,body{overflow-x:hidden;}
 .cal-ag-n{font-weight:700;}
 .cal-ag-t{font-size:12px;color:#7F93B3;}
 @media(max-width:900px){.cal2{grid-template-columns:1fr;}.cal-right{position:static;}}
+/* ═══ v7 : six pages repensées ═══ */
+/* — Déclarer une absence : barre de demande + suivi en chronologie — */
+#page-absence-form.page.active{display:block!important;}
+#page-absence-form .page-sub + .card{background:linear-gradient(110deg,rgba(45,155,255,.18),rgba(14,22,38,.6))!important;border-radius:28px!important;margin-bottom:26px!important;}
+#page-absence-form .page-sub + .card .card-body{display:grid!important;grid-template-columns:1.1fr 1fr 1fr 2fr auto;gap:14px;align-items:end;}
+#page-absence-form .page-sub + .card .field-row-2{display:contents!important;}
+#page-absence-form .page-sub + .card .field{margin:0!important;}
+#page-absence-form .page-sub + .card .btn-full{width:auto!important;height:46px;padding:0 26px!important;border-radius:999px!important;}
+#mes-absences-list{position:relative;padding-left:34px!important;}
+#mes-absences-list::before{content:"";position:absolute;left:14px;top:18px;bottom:18px;width:2px;background:linear-gradient(#2D9BFF,rgba(45,155,255,.05));}
+#mes-absences-list > *{position:relative;}
+#mes-absences-list > *::before{content:"";position:absolute;left:-26px;top:20px;width:12px;height:12px;border-radius:50%;background:#2D9BFF;box-shadow:0 0 0 4px rgba(45,155,255,.2);}
+/* — Rapport d'incident : fiche à deux volets (repères / récit) — */
+#page-incident .form-main .card-body{display:grid!important;grid-template-columns:300px minmax(0,1fr);column-gap:30px;row-gap:16px;background:linear-gradient(90deg,rgba(45,155,255,.08) 0,rgba(45,155,255,.08) 330px,transparent 330px);}
+#page-incident .form-main .card-body > :nth-child(1){grid-column:1;grid-row:1;align-self:start;}
+#page-incident .form-main .card-body > :nth-child(2){grid-column:1;grid-row:2 / span 2;align-self:start;}
+#page-incident .form-main .card-body > :nth-child(3){grid-column:2;grid-row:1;}
+#page-incident .form-main .card-body > :nth-child(4){grid-column:2;grid-row:2;}
+#page-incident .form-main .card-body > :nth-child(5){grid-column:2;grid-row:3;}
+#page-incident .form-main .card-body > :nth-child(n+6){grid-column:1 / -1;grid-row:4;}
+#page-incident .form-main .card-body > :nth-child(1),#page-incident .form-main .card-body > :nth-child(2){display:grid!important;grid-template-columns:1fr!important;gap:14px;}
+#page-incident .form-main .card-body > :nth-child(4) textarea{min-height:150px;}
+/* — Tableau de bord : indicateurs en rail vertical, blocs empilés à droite — */
+#dashboard-content{display:grid;grid-template-columns:260px minmax(0,1fr);gap:22px;align-items:start;}
+#dashboard-content .kpi-row{display:flex!important;flex-direction:column;position:sticky;top:160px;}
+#dashboard-content .kpi{display:grid;grid-template-columns:44px 1fr;grid-template-areas:"i v" "i l";align-items:center;column-gap:12px;padding:14px 18px!important;border-right:0!important;border-bottom:1px solid var(--bf-line)!important;}
+#dashboard-content .kpi:last-child{border-bottom:0!important;}
+#dashboard-content .kpi-ico{grid-area:i;margin:0!important;width:44px;height:44px;}
+#dashboard-content .kpi-val{grid-area:v;font-size:26px!important;}
+#dashboard-content .kpi-lbl{grid-area:l;margin:0!important;}
+#dashboard-content .kpi-bar{grid-column:1 / -1;}
+#dashboard-content .dash-grid{display:flex!important;flex-direction:column;gap:18px;}
+#dashboard-content .dash-hero{border-radius:28px!important;}
+/* — Notes de service : fil chronologique, saisie repliable — */
+.ns-layout{flex-direction:column-reverse!important;}
+#ns-create-card{border-radius:999px!important;overflow:hidden;cursor:pointer;}
+#ns-create-card .card-hdr{padding:14px 26px!important;}
+#ns-create-card .card-hdr-title::after{content:"  ＋";color:#2D9BFF;}
+#ns-create-card:not(.open) .card-body{display:none!important;}
+#ns-create-card.open{border-radius:26px!important;cursor:default;}
+#ns-list{display:block!important;position:relative;padding-left:30px;}
+#ns-list::before{content:"";position:absolute;left:8px;top:6px;bottom:6px;width:2px;background:linear-gradient(#2D9BFF,rgba(45,155,255,.05));}
+.ns-note{background:none!important;border:0!important;border-bottom:1px solid var(--bf-line)!important;border-radius:0!important;position:relative;padding:18px 4px 18px 6px!important;margin:0!important;box-shadow:none!important;}
+.ns-note::before{content:"";position:absolute;left:-29px;top:26px;width:12px;height:12px;border-radius:50%;background:#2D9BFF;box-shadow:0 0 0 4px rgba(45,155,255,.2);}
+/* — Gestion des comptes : liste à gauche, fiche à droite — */
+.admin-grid{display:grid!important;grid-template-columns:minmax(0,430px) minmax(0,1fr)!important;gap:22px!important;align-items:start;}
+.admin-grid > div:last-child{position:sticky;top:160px;}
+.admin-compte{border-radius:999px 22px 22px 999px!important;padding:10px 20px!important;}
+#blocage-card{border-radius:999px!important;}
+#blocage-card .card-hdr{padding:12px 24px 0!important;}
+/* — Journal : réglages à deux volets (titre à gauche, champs à droite) — */
+#page-journal.active > .card{display:grid!important;grid-template-columns:280px minmax(0,1fr);column-gap:34px;}
+#page-journal.active > .card > .card-hdr{padding:22px 0 0 8px!important;align-self:start;}
+#page-journal.active > .card > .card-body{padding:22px 8px!important;}
+#page-journal .card-hdr-title{font-size:18px!important;}
+@media(max-width:1000px){
+ #page-absence-form .page-sub + .card .card-body{grid-template-columns:1fr 1fr;}
+ #page-absence-form .page-sub + .card .field:nth-of-type(4),#page-absence-form .page-sub + .card .btn-full{grid-column:1/-1;}
+ #page-incident .form-main .card-body{grid-template-columns:1fr;background:none;}
+ #page-incident .form-main .card-body > *{grid-column:1!important;grid-row:auto!important;}
+ #dashboard-content{grid-template-columns:1fr;}
+ #dashboard-content .kpi-row{position:static;flex-direction:row;flex-wrap:wrap;}
+ #dashboard-content .kpi{flex:1 1 45%;}
+ .admin-grid{grid-template-columns:1fr!important;}
+ .admin-grid > div:last-child{position:static;}
+ #page-journal.active > .card{grid-template-columns:1fr;}
+ #ns-create-card{border-radius:26px!important;}
+}
+.admin-grid{max-width:none!important;}.admin-grid > div{grid-column:auto!important;min-width:0;}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
@@ -8803,6 +8872,7 @@ async function refreshNoelFlag() {
 setInterval(()=>{ if(!document.hidden) refreshNoelFlag(); }, 8000);
 document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) refreshNoelFlag(); });
 window.addEventListener("focus", ()=>refreshNoelFlag());
+document.addEventListener("click",ev=>{ const h=ev.target.closest&&ev.target.closest("#ns-create-card .card-hdr"); if(h) h.parentElement.classList.toggle("open"); });
 setInterval(()=>{ const c=document.getElementById("ms-clock"); if(!c) return; const d=new Date(); c.firstChild.nodeValue=d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}); c.querySelector("small").textContent=d.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"}); }, 1000);
 async function loadLandingContent() {
   try {
