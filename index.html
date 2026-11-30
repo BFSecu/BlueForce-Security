@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta name="bf-build" content="20261130173725">
+<meta name="bf-build" content="20261130174712">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BlueForce Security — Espace interne</title>
@@ -5445,8 +5445,8 @@ async function nextDevisNumero() {
   try {
     const rows = await sb(`devis?select=numero`);
     const count = (rows||[]).filter(r=>r.numero && r.numero.includes("-"+year+"-")).length;
-    return `DC-${year}-${String(count+1).padStart(3,"0")}`;
-  } catch(e) { return `DC-${year}-001`; }
+    return `BF-D-${year}-${String(count+1).padStart(3,"0")}`;
+  } catch(e) { return `BF-D-${year}-001`; }
 }
 
 function renderDevisLignes() {
@@ -5600,6 +5600,9 @@ function buildDevisInner(d) {
 .devis-signature{margin-top:36px;font-size:11px;color:#33496B;display:flex;justify-content:flex-end;text-align:right;}
 .devis-signature .box{width:230px;}
 .devis-footer{display:none;}
+.dv-signed{align-self:flex-start;margin-right:26px;border:3px double #1FA561;color:#1FA561;border-radius:14px;padding:8px 18px;text-align:center;transform:rotate(-7deg);font-family:'Barlow Condensed','Arial Narrow',sans-serif;line-height:1.15;}
+.dv-signed b{display:block;font-style:italic;font-weight:800;font-size:26px;letter-spacing:.14em;}
+.dv-signed span{display:block;font-size:10px;letter-spacing:.08em;text-transform:uppercase;}
 `;
   const html = `<div class="devis-page">
     <div class="bf-band"><img src="${logoSrc("securite",{doc:true})}"><div class="bf-t"><b>BlueForce Security</b><span>Sécurité privée</span></div><div class="bf-r"><b>Devis</b>${escHtml(d.numero)}<br>${dateDevisFr}</div></div>
@@ -5651,6 +5654,7 @@ function buildDevisInner(d) {
       - Mode de paiement accepté : ${escHtml(d.mode_paiement)}
     </div>
     <div class="devis-signature">
+      ${d.statut==="Signé" ? `<div class="dv-signed"><b>SIGNÉ</b><span>le ${d.date_signature?new Date(d.date_signature+"T12:00:00").toLocaleDateString("fr-FR"):"—"}</span><span>${escHtml(d.signe_par||d.client_nom)}</span></div>` : ""}
       <div class="box">
         Signature du client (précédée de la mention « Bon pour accord ») :<br><br>
         Date : ____________<br><br><br>
@@ -5728,17 +5732,46 @@ async function loadDevisHistory() {
     const nbA = all.filter(r=>isArch("devis",r.id)).length;
     const rows = all.filter(r=>isArch("devis",r.id)===_showArch.devis);
     if(!rows.length) { el.innerHTML = archBar("devis",nbA)+`<div class="empty"><p>${_showArch.devis?"Aucun devis archivé.":"Aucun devis pour le moment."}</p></div>`; return; }
-    el.innerHTML = archBar("devis",nbA)+rows.map(r=>`
+    const cnt={ "En attente":0, "Signé":0, "Refusé":0 };
+    rows.forEach(r=>{ cnt[r.statut||"En attente"]=(cnt[r.statut||"En attente"]||0)+1; });
+    const fl=window._devisFilter||"Tous";
+    const shown = fl==="Tous" ? rows : rows.filter(r=>(r.statut||"En attente")===fl);
+    const chips=["Tous","En attente","Signé","Refusé"].map(k=>`<button class="btn btn-sm ${fl===k?"btn-primary":"btn-ghost"}" onclick="window._devisFilter='${k}';loadDevisHistory()">${k}${k==="Tous"?" ("+rows.length+")":" ("+(cnt[k]||0)+")"}</button>`).join("");
+    const badge=r=>{ const st=r.statut||"En attente"; const c={"En attente":"#F0A840","Signé":"#52D98B","Refusé":"#E74C3C"}[st]||"#9CB0CC";
+      const extra = st==="Signé" && r.date_signature ? " · "+new Date(r.date_signature+"T12:00:00").toLocaleDateString("fr-FR")+(r.signe_par?" · "+esc(r.signe_par):"") : "";
+      return `<span style="display:inline-block;padding:2px 10px;border-radius:999px;font-size:11px;font-weight:700;background:${c}22;color:${c};border:1px solid ${c}55;">${st==="Signé"?"✅ ":st==="Refusé"?"❌ ":"⏳ "}${st}${extra}</span>`; };
+    el.innerHTML = archBar("devis",nbA)+`<div style="display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 12px;">${chips}</div>`+(shown.length?shown.map(r=>`
       <div class="log-item">
-        <div><div class="log-agent">${esc(r.numero)} — ${esc(r.client_nom)}</div><div class="log-dates">${fmtEuro(r.total_ttc)} · par ${esc(r.auteur||"—")}</div></div>
+        <div><div class="log-agent">${esc(r.numero)} — ${esc(r.client_nom)}</div><div class="log-dates">${fmtEuro(r.total_ttc)} · par ${esc(r.auteur||"—")}</div><div style="margin-top:6px;">${badge(r)}</div></div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          ${(r.statut||"En attente")==="En attente" ? `<button class="btn btn-sm" style="background:rgba(82,217,139,.15);color:#52D98B;border:1px solid rgba(82,217,139,.35);" onclick="devisMarquer('${r.id}','Signé')">✍️ Signé</button><button class="btn btn-ghost btn-sm" onclick="devisMarquer('${r.id}','Refusé')">❌ Refusé</button>` : `<button class="btn btn-ghost btn-sm" onclick="devisMarquer('${r.id}','En attente')">↩️ Remettre en attente</button>`}
           <button class="btn btn-ghost btn-sm" onclick="chargerDevis('${r.id}')">📂 Charger</button>
           <button class="btn btn-primary btn-sm" onclick="reprintDevis('${r.id}')">👁 Revoir</button>
           <button class="btn btn-ghost btn-sm" onclick="toggleArchive('devis','${r.id}','devis')" title="${_showArch.devis?"Restaurer":"Archiver"}">${_showArch.devis?"♻️":"📦"}</button>
           <button class="btn btn-danger btn-sm" onclick="supprimerDevis('${r.id}')">🗑</button>
         </div>
-      </div>`).join("");
+      </div>`).join(""):`<div class="empty"><p>Aucun devis « ${fl} ».</p></div>`);
   } catch(e) { if(el) el.innerHTML = '<div class="empty"><p>Erreur de chargement.</p></div>'; }
+}
+
+async function devisMarquer(id, statut) {
+  try {
+    const rows = await sb(`devis?id=eq.${id}&select=*`); const d = rows && rows[0]; if(!d) return;
+    let patch = {statut};
+    if(statut==="Signé") {
+      const nom = prompt("Nom du signataire (client) :", d.client_nom||""); if(nom===null) return;
+      patch.date_signature = todayISO(); patch.signe_par = (nom||"").trim() || (d.client_nom||"");
+    } else { patch.date_signature = null; patch.signe_par = null; }
+    if(statut==="Refusé" && !confirm("Marquer ce devis comme refusé ?")) return;
+    await sb(`devis?id=eq.${id}`, {method:"PATCH", body:JSON.stringify(patch)});
+    logActivity("devis_"+statut.toLowerCase().replace(/[^a-z]/g,"_"), `Devis ${d.numero} (${d.client_nom}) : ${statut}`);
+    if(statut==="Signé") { try { sendDiscordWebhook("✅ Devis signé", `**${d.numero}** — ${d.client_nom}\nMontant TTC : ${fmtEuro(d.total_ttc)}\nSigné par ${patch.signe_par}\nEnregistré par ${identityLabel()}`, 0x52D98B, myService()); } catch(e){} }
+    toast(statut==="Signé" ? "✅ Devis marqué comme signé" : statut==="Refusé" ? "Devis marqué comme refusé" : "Devis remis en attente");
+    loadDevisHistory();
+  } catch(e) {
+    const m=String(e.message||e);
+    toast(/statut|signe_par|date_signature|column/i.test(m) ? "Colonne manquante : exécutez ajout_statut_devis.sql dans Supabase." : "Erreur : "+m, "#E74C3C");
+  }
 }
 async function chargerDevis(id) {
   try {
