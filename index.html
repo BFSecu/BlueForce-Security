@@ -4599,11 +4599,11 @@ async function testerWebhookDiscord(svc) {
   toast("✓ Message de test envoyé (vérifiez le salon Discord)");
 }
 // Rôle Discord mentionné (ping → vraie notification sur téléphone) pour les alertes de sécurité
-const SECURITY_ALERT_ROLE_ID = "";
+const SECURITY_ALERT_ROLE_ID = "1576727627820040323";
 // Rôle Discord pingé à la création d'un évènement : celui des agents de la filiale concernée
 // (Sécurité, Agent de sécurité, Ambulancier ; le rôle « DIR » est celui de Balisage).
 const EVENT_PING_ROLES = {
-  securite:  "",
+  securite:  "1576730614093058138",
 };
 async function sendDiscordWebhook(title, description, color, svc, pingRoles) {
   const url = discordWebhookUrls[svc||myService()];
@@ -8126,6 +8126,7 @@ function genTestToken() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 14);
 }
 async function ouvrirLienTest(nomTest) {
+  let _w=null; try{ _w=window.open("about:blank","_blank"); }catch(e){}
   try {
     const comptes = await sb(`agents_comptes_v?select=*&prenom=eq.${encodeURIComponent(nomTest.split(" ")[0])}&nom=eq.${encodeURIComponent(nomTest.split(" ")[1])}`);
     const compte = comptes && comptes[0];
@@ -8139,9 +8140,9 @@ async function ouvrirLienTest(nomTest) {
     const expires = new Date(Date.now()+2*60*1000).toISOString();
     await sb("test_login_tokens", {method:"POST", body:JSON.stringify({compte_id:compte.id, service:grade.service, role:grade.role, token, expires_at:expires})});
     const url = `${window.location.origin}${window.location.pathname}?test_login=${token}`;
-    window.open(url, "_blank");
-    toast("✓ Session de test ouverte dans un nouvel onglet (lien valable 2 minutes, usage unique)");
-  } catch(e) { toast("Erreur : "+e.message, "#E74C3C"); }
+    if(_w && !_w.closed){ _w.location.href=url; toast("✓ Session de test ouverte dans un nouvel onglet (lien valable 2 minutes, usage unique)"); }
+    else { try{ await navigator.clipboard.writeText(url); }catch(e){} prompt("Votre navigateur a bloqué l'ouverture d'un nouvel onglet. Lien de test copié (valable 2 minutes, usage unique) — collez-le dans un nouvel onglet :", url); }
+  } catch(e) { if(_w) try{_w.close();}catch(x){} toast("Erreur : "+e.message, "#E74C3C"); }
 }
 async function debloquerCompteTest(nomTest) {
   try {
