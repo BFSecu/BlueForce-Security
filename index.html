@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta name="bf-build" content="20261130174712">
+<meta name="bf-build" content="20261130180422">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BlueForce Security — Espace interne</title>
@@ -5726,7 +5726,9 @@ function setShowArch(scope, v) { _showArch[scope] = v; if(scope==="devis") loadD
 async function loadDevisHistory() {
   const el = document.getElementById("devis-history");
   try {
-    const all = await sb("devis?select=*&order=created_at.desc&limit=50");
+    let all;
+    try { all = await sb("devis?select=id,created_at,numero,client_nom,total_ttc,auteur,statut,date_signature,signe_par,has_scan&order=created_at.desc&limit=50"); }
+    catch(e) { all = await sb("devis?select=*&order=created_at.desc&limit=50"); }
     if(!el) return;
     if(!_archSet||_archFor!==archKey()) await loadArchSet();
     const nbA = all.filter(r=>isArch("devis",r.id)).length;
@@ -5745,6 +5747,7 @@ async function loadDevisHistory() {
         <div><div class="log-agent">${esc(r.numero)} — ${esc(r.client_nom)}</div><div class="log-dates">${fmtEuro(r.total_ttc)} · par ${esc(r.auteur||"—")}</div><div style="margin-top:6px;">${badge(r)}</div></div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           ${(r.statut||"En attente")==="En attente" ? `<button class="btn btn-sm" style="background:rgba(82,217,139,.15);color:#52D98B;border:1px solid rgba(82,217,139,.35);" onclick="devisMarquer('${r.id}','Signé')">✍️ Signé</button><button class="btn btn-ghost btn-sm" onclick="devisMarquer('${r.id}','Refusé')">❌ Refusé</button>` : `<button class="btn btn-ghost btn-sm" onclick="devisMarquer('${r.id}','En attente')">↩️ Remettre en attente</button>`}
+          ${(r.statut||"En attente")==="Signé" ? (r.has_scan||r.scan_signe_b64 ? `<button class="btn btn-sm" style="background:rgba(45,155,255,.16);color:#7DBBFF;border:1px solid rgba(45,155,255,.4);" onclick="devisVoirScan('${r.id}')">🖼 Devis signé</button><button class="btn btn-ghost btn-sm" onclick="devisAttacherScan('${r.id}')" title="Remplacer l'image">🔄</button>` : `<button class="btn btn-sm" style="background:rgba(240,168,64,.15);color:#F0A840;border:1px solid rgba(240,168,64,.4);" onclick="devisAttacherScan('${r.id}')">📎 Joindre le devis signé</button>`) : ""}
           <button class="btn btn-ghost btn-sm" onclick="chargerDevis('${r.id}')">📂 Charger</button>
           <button class="btn btn-primary btn-sm" onclick="reprintDevis('${r.id}')">👁 Revoir</button>
           <button class="btn btn-ghost btn-sm" onclick="toggleArchive('devis','${r.id}','devis')" title="${_showArch.devis?"Restaurer":"Archiver"}">${_showArch.devis?"♻️":"📦"}</button>
@@ -5754,6 +5757,47 @@ async function loadDevisHistory() {
   } catch(e) { if(el) el.innerHTML = '<div class="empty"><p>Erreur de chargement.</p></div>'; }
 }
 
+
+function _devisCompresser(file, maxSide, q) {
+  return new Promise((res,rej)=>{
+    const fr=new FileReader();
+    fr.onerror=()=>rej(new Error("Lecture du fichier impossible"));
+    fr.onload=()=>{ const im=new Image(); im.onerror=()=>rej(new Error("Ce fichier n'est pas une image valide."));
+      im.onload=()=>{ const k=Math.min(1, maxSide/Math.max(im.width,im.height)); const c=document.createElement("canvas"); c.width=Math.round(im.width*k); c.height=Math.round(im.height*k);
+        const x=c.getContext("2d"); x.fillStyle="#fff"; x.fillRect(0,0,c.width,c.height); x.drawImage(im,0,0,c.width,c.height);
+        res(c.toDataURL("image/jpeg", q).split(",")[1]); };
+      im.src=fr.result; };
+    fr.readAsDataURL(file);
+  });
+}
+function devisAttacherScan(id) {
+  let inp=document.getElementById("devis-scan-inp");
+  if(!inp){ inp=document.createElement("input"); inp.type="file"; inp.accept="image/*"; inp.id="devis-scan-inp"; inp.style.display="none"; document.body.appendChild(inp); }
+  inp.value=""; window._scanDevisId=id;
+  inp.onchange=async()=>{
+    const f=inp.files&&inp.files[0]; if(!f) return;
+    try {
+      toast("⏳ Enregistrement de l'image…","#5D8AA8");
+      let b64=await _devisCompresser(f,1800,0.82);
+      if(b64.length>1800000) b64=await _devisCompresser(f,1400,0.7);
+      await sb(`devis?id=eq.${window._scanDevisId}`, {method:"PATCH", body:JSON.stringify({scan_signe_b64:b64, has_scan:true})});
+      logActivity("devis_scan_joint","Image du devis signé jointe aux archives");
+      toast("✅ Devis signé archivé");
+      loadDevisHistory();
+    } catch(e) {
+      const m=String(e.message||e);
+      toast(/scan_signe|has_scan|column/i.test(m) ? "Colonne manquante : exécutez ajout_statut_devis.sql dans Supabase." : "Erreur : "+m, "#E74C3C");
+    }
+  };
+  inp.click();
+}
+async function devisVoirScan(id) {
+  try {
+    const rows=await sb(`devis?id=eq.${id}&select=numero,scan_signe_b64`); const d=rows&&rows[0];
+    if(!d||!d.scan_signe_b64){ toast("Aucune image jointe.","#E74C3C"); return; }
+    showDocPreview("data:image/jpeg;base64,"+d.scan_signe_b64, d.numero+"_signe");
+  } catch(e) { toast("Erreur : "+e.message,"#E74C3C"); }
+}
 async function devisMarquer(id, statut) {
   try {
     const rows = await sb(`devis?id=eq.${id}&select=*`); const d = rows && rows[0]; if(!d) return;
@@ -5761,11 +5805,12 @@ async function devisMarquer(id, statut) {
     if(statut==="Signé") {
       const nom = prompt("Nom du signataire (client) :", d.client_nom||""); if(nom===null) return;
       patch.date_signature = todayISO(); patch.signe_par = (nom||"").trim() || (d.client_nom||"");
-    } else { patch.date_signature = null; patch.signe_par = null; }
+    } else { patch.date_signature = null; patch.signe_par = null; if(d.has_scan && !confirm("Ce devis a une image de devis signé jointe : elle sera supprimée. Continuer ?")) return; patch.scan_signe_b64 = null; patch.has_scan = false; }
     if(statut==="Refusé" && !confirm("Marquer ce devis comme refusé ?")) return;
     await sb(`devis?id=eq.${id}`, {method:"PATCH", body:JSON.stringify(patch)});
     logActivity("devis_"+statut.toLowerCase().replace(/[^a-z]/g,"_"), `Devis ${d.numero} (${d.client_nom}) : ${statut}`);
     if(statut==="Signé") { try { sendDiscordWebhook("✅ Devis signé", `**${d.numero}** — ${d.client_nom}\nMontant TTC : ${fmtEuro(d.total_ttc)}\nSigné par ${patch.signe_par}\nEnregistré par ${identityLabel()}`, 0x52D98B, myService()); } catch(e){} }
+    if(statut==="Signé") setTimeout(()=>{ if(confirm("Devis marqué comme signé.\n\nVoulez-vous joindre maintenant l'image du devis signé pour les archives ?")) devisAttacherScan(id); }, 300);
     toast(statut==="Signé" ? "✅ Devis marqué comme signé" : statut==="Refusé" ? "Devis marqué comme refusé" : "Devis remis en attente");
     loadDevisHistory();
   } catch(e) {
