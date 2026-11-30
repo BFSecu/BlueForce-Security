@@ -4935,7 +4935,7 @@ function closeEvalDetail() {
 // ─── DOCUMENTS OFFICIELS (Convocation/Avertissement, Licenciement, Courrier, Rapport d'incident) ──
 const DOC_PREFIX = {convocation:"CON", avertissement:"AVT", licenciement:"LIC", courrier:"COU", courrier_dg:"CDG", incident:"INC"};
 const DOC_LABEL  = {convocation:"Convocation", avertissement:"Avertissement", licenciement:"Licenciement", courrier:"Courrier BlueForce", courrier_dg:"Courrier — Direction Générale", incident:"Rapport d'incident"};
-const DOC_COLOR  = {convocation:"#8B5A2B", avertissement:"#8B5A2B", licenciement:"#7B1F1F", courrier:"#1F4E7B", courrier_dg:"#7D3C98", incident:"#7B1F1F"};
+const DOC_COLOR  = {convocation:"#0A6CE8", avertissement:"#E08A00", licenciement:"#C0392B", courrier:"#0A6CE8", courrier_dg:"#1B3A8C", incident:"#C0392B"};
 
 function prefillDocDates() {
   ["conv-date","avt-date","lic-date","cou-date","cdg-date","inc-date"].forEach(id=>{
@@ -5237,30 +5237,37 @@ function buildDocInner(data, ref, overrideAuteur, overrideRole) {
       </div>`;
 
   const css = `
-.doc-page{width:700px;background:#fff;padding:40px 40px 60px;font-family:Georgia,'Times New Roman',serif;color:#1a1a1a;}
-.doc-hdr{display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #1a1a1a;padding-bottom:14px;}
-.doc-logo-img{width:56px;height:56px;object-fit:contain;flex-shrink:0;}
-.doc-hdr-center{text-align:center;}
-.doc-hdr-center h1{font-size:22px;margin:0;}
-.doc-hdr-center .sub{font-size:11px;color:#0A84FF;letter-spacing:0.1em;margin-top:2px;}
-.doc-titlebar{background:${color};color:#fff;text-align:center;font-weight:800;font-size:15px;letter-spacing:0.08em;padding:10px;margin:20px 0;border-radius:2px;}
-.doc-infobox{background:#f2f4f7;border-left:4px solid ${color};display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:14px 18px;font-size:12px;margin-bottom:22px;}
-.doc-infobox .lbl{color:#8a94a3;font-size:10px;text-transform:uppercase;letter-spacing:0.06em;}
-.doc-infobox .val{font-weight:700;margin-top:2px;}
-.doc-body{font-size:13px;line-height:1.7;}
-.doc-page .doc-section-title{color:#1a1a1a;font-family:inherit;}
-.doc-section-title{font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:0.05em;border-bottom:1px solid #ddd;padding-bottom:4px;margin:20px 0 8px;}
-.doc-footer{margin-top:60px;display:flex;justify-content:space-between;align-items:flex-end;font-size:12px;}
-.doc-signature .name{font-weight:800;color:${color};margin-top:26px;}
-.doc-signature .role{color:#666;font-size:11px;}
-.doc-stamp{border:2px solid #1a1a1a;padding:8px 14px;text-align:center;font-size:9px;}
-.doc-stamp .company{font-weight:800;font-size:10px;}
-.doc-stamp .initials{font-size:22px;font-weight:900;margin:6px 0;letter-spacing:2px;}
-.doc-refline{margin-top:30px;font-size:9px;color:#999;text-align:right;}
+.doc-page{box-sizing:border-box;width:700px;background:#fff;padding:0;font-family:'Barlow','Segoe UI',Arial,sans-serif;color:#14213A;position:relative;border-left:7px solid #0A6CE8;}
+.doc-in{padding:30px 40px 34px;}
+
+.bf-band{background:linear-gradient(110deg,#050B16 0%,#0B2A55 70%,#0A6CE8 130%);padding:22px 40px;display:flex;align-items:center;gap:18px;position:relative;}
+.bf-band::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:linear-gradient(90deg,#2D9BFF,#0A6CE8 60%,transparent);}
+.bf-band img{width:62px;height:62px;object-fit:contain;flex-shrink:0;}
+.bf-band .bf-t{flex:1;}
+.bf-band .bf-t b{display:block;font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-style:italic;font-weight:800;font-size:30px;line-height:1;letter-spacing:.02em;color:#fff;text-transform:uppercase;}
+.bf-band .bf-t span{display:block;margin-top:5px;font-size:10.5px;letter-spacing:.32em;color:#6DB8FF;font-weight:600;text-transform:uppercase;}
+.bf-band .bf-r{text-align:right;color:#BFD9FF;font-size:10px;letter-spacing:.1em;text-transform:uppercase;line-height:1.5;}
+.bf-band .bf-r b{display:block;color:#fff;font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-style:italic;font-size:15px;letter-spacing:.06em;}
+.bf-foot{background:#07101F;color:#7F93B3;font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;padding:12px 40px;display:flex;justify-content:space-between;}
+.bf-foot b{color:#6DB8FF;font-weight:600;}
+
+.doc-titlebar{background:none;color:#0A2A5C;text-align:left;font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-style:italic;font-weight:800;font-size:34px;letter-spacing:.03em;line-height:1;padding:2px 0 2px 16px;margin:0 0 20px;border-left:6px solid ${color};border-radius:0;}
+.doc-infobox{background:#EEF5FF;border:1px solid #D2E4FF;border-radius:16px;display:grid;grid-template-columns:1fr 1fr;gap:14px 20px;padding:16px 20px;font-size:12.5px;margin-bottom:24px;}
+.doc-infobox .lbl{color:#5C7DAA;font-size:9.5px;text-transform:uppercase;letter-spacing:.14em;font-weight:700;}
+.doc-infobox .val{font-weight:700;margin-top:3px;color:#0A2A5C;font-size:13.5px;}
+.doc-body{font-size:13.5px;line-height:1.75;}
+.doc-section-title{font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-style:italic;font-weight:800;font-size:15px;text-transform:uppercase;letter-spacing:.08em;color:#0A6CE8;margin:22px 0 8px;padding-left:12px;border-left:4px solid #2D9BFF;}
+.doc-footer{margin-top:50px;display:flex;justify-content:space-between;align-items:flex-end;font-size:12.5px;}
+.doc-signature .name{font-weight:800;color:#0A2A5C;margin-top:26px;font-size:14px;}
+.doc-signature .role{color:#5C7DAA;font-size:11px;}
+.doc-stamp{width:112px;height:112px;border-radius:50%;border:3px double #0A6CE8;color:#0A6CE8;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:8px;transform:rotate(-8deg);}
+.doc-stamp .company{font-weight:800;font-size:9.5px;letter-spacing:.06em;line-height:1.1;}
+.doc-stamp .initials{font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-style:italic;font-size:26px;font-weight:800;margin:2px 0;letter-spacing:2px;}
 `;
 
   const html = `<div class="doc-page">
-  ${headerHTML}
+  <div class="bf-band"><img src="${logoSrc("securite",{doc:true})}"><div class="bf-t"><b>BlueForce Security</b><span>${brandSubtitle}</span></div><div class="bf-r"><b>${escHtml(DOC_LABEL[type]||"Document")}</b>${escHtml(ref)}<br>${dateDocFr}</div></div>
+  <div class="doc-in">
   <div class="doc-titlebar">${escHtml(title)}</div>
   <div class="doc-infobox">${infoHTML}</div>
   <div class="doc-body">${bodyHTML}</div>
@@ -5268,19 +5275,20 @@ function buildDocInner(data, ref, overrideAuteur, overrideRole) {
     <div>
       Fait à Vanderville, le ${dateDocFr}
       <div class="doc-signature">
-        <div style="border-top:1px solid #999;width:160px;margin-top:24px;"></div>
+        <div style="border-top:1.5px solid #0A6CE8;width:170px;margin-top:24px;"></div>
         <div class="name">${escHtml(auteur)}</div>
         <div class="role">${escHtml(auteurRole)}${isDG?" —":""}<br>${orgLine}</div>
       </div>
     </div>
     <div class="doc-stamp">
       <div class="company">BLUEFORCE<br>SECURITY</div>
-      <div style="font-size:8px;margin:2px 0;">${stampOrgLine}</div>
+      <div style="font-size:7.5px;margin:2px 0;letter-spacing:.1em;">${stampOrgLine.toUpperCase()}</div>
       <div class="initials">${escHtml(initials)}</div>
-      <div style="font-size:8px;">${isDG ? escHtml(auteurRole.toUpperCase()) : escHtml(auteurRole.toUpperCase())}</div>
+      <div style="font-size:7.5px;letter-spacing:.08em;">${escHtml(auteurRole.toUpperCase())}</div>
     </div>
   </div>
-  <div class="doc-refline">${escHtml(ref)}<br>BlueForce Security — Document officiel</div>
+  </div>
+  <div class="bf-foot"><span>${escHtml(ref)}</span><b>BlueForce Security — Document officiel</b></div>
 </div>`;
 
   return { css, html };
@@ -5544,37 +5552,53 @@ function buildDevisInner(d) {
   const dateEvtFr = d.date_evenement ? new Date(d.date_evenement+"T12:00:00").toLocaleDateString("fr-FR") : "—";
   const lignesHTML = (d.lignes||[]).filter(l=>l.designation).map(l=>`
     <tr>
-      <td style="padding:8px 7px;border-bottom:1px solid #eee;">${escHtml(l.designation)}</td>
-      <td style="padding:8px 7px;border-bottom:1px solid #eee;text-align:center;">${l.quantite}</td>
-      <td style="padding:8px 7px;border-bottom:1px solid #eee;text-align:center;">${l.horaire} h</td>
-      <td style="padding:8px 7px;border-bottom:1px solid #eee;text-align:right;">${fmtEuro(l.prix)}</td>
-      <td style="padding:8px 7px;border-bottom:1px solid #eee;text-align:right;font-weight:700;">${fmtEuro(l.prix*l.quantite*l.horaire)}</td>
+      <td style="padding:8px 7px;border-bottom:1px solid #E1ECFA;">${escHtml(l.designation)}</td>
+      <td style="padding:8px 7px;border-bottom:1px solid #E1ECFA;text-align:center;">${l.quantite}</td>
+      <td style="padding:8px 7px;border-bottom:1px solid #E1ECFA;text-align:center;">${l.horaire} h</td>
+      <td style="padding:8px 7px;border-bottom:1px solid #E1ECFA;text-align:right;">${fmtEuro(l.prix)}</td>
+      <td style="padding:8px 7px;border-bottom:1px solid #E1ECFA;text-align:right;font-weight:700;">${fmtEuro(l.prix*l.quantite*l.horaire)}</td>
     </tr>`).join("");
   const css = `
-.devis-page{width:700px;background:#fff;padding:40px 40px 50px;font-family:'Segoe UI',Arial,sans-serif;color:#1a1a1a;}
-.devis-titlebar{background:#1a1a2e;color:#fff;font-weight:800;font-size:16px;letter-spacing:0.03em;padding:14px 18px;border-radius:2px;margin-bottom:20px;}
-.devis-emetteur{font-size:12px;color:#333;line-height:1.7;margin-bottom:20px;}
-.devis-emetteur .nom{font-weight:800;font-size:14px;}
+.devis-page{box-sizing:border-box;width:700px;background:#fff;padding:0;font-family:'Barlow','Segoe UI',Arial,sans-serif;color:#14213A;border-left:7px solid #0A6CE8;}
+.devis-in{padding:28px 40px 30px;overflow:hidden;}
+
+.bf-band{background:linear-gradient(110deg,#050B16 0%,#0B2A55 70%,#0A6CE8 130%);padding:22px 40px;display:flex;align-items:center;gap:18px;position:relative;}
+.bf-band::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:linear-gradient(90deg,#2D9BFF,#0A6CE8 60%,transparent);}
+.bf-band img{width:62px;height:62px;object-fit:contain;flex-shrink:0;}
+.bf-band .bf-t{flex:1;}
+.bf-band .bf-t b{display:block;font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-style:italic;font-weight:800;font-size:30px;line-height:1;letter-spacing:.02em;color:#fff;text-transform:uppercase;}
+.bf-band .bf-t span{display:block;margin-top:5px;font-size:10.5px;letter-spacing:.32em;color:#6DB8FF;font-weight:600;text-transform:uppercase;}
+.bf-band .bf-r{text-align:right;color:#BFD9FF;font-size:10px;letter-spacing:.1em;text-transform:uppercase;line-height:1.5;}
+.bf-band .bf-r b{display:block;color:#fff;font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-style:italic;font-size:15px;letter-spacing:.06em;}
+.bf-foot{background:#07101F;color:#7F93B3;font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;padding:12px 40px;display:flex;justify-content:space-between;}
+.bf-foot b{color:#6DB8FF;font-weight:600;}
+
+.devis-titlebar{background:none;color:#0A2A5C;font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-style:italic;font-weight:800;font-size:32px;letter-spacing:.03em;line-height:1;padding:2px 0 2px 16px;border-left:6px solid #2D9BFF;margin-bottom:20px;border-radius:0;}
+.devis-emetteur{font-size:12px;color:#33496B;line-height:1.7;margin-bottom:20px;}
+.devis-emetteur .nom{font-weight:800;font-size:15px;color:#0A2A5C;}
 .devis-infobox-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;}
-.devis-infobox{background:#f5f7fa;border-left:3px solid #0A84FF;border-radius:0 6px 6px 0;padding:12px 14px;}
-.devis-infobox.client{border-left-color:#7D3C98;}
-.devis-infobox .titre{font-size:11px;font-weight:800;color:#0A84FF;text-transform:uppercase;margin-bottom:6px;}
-.devis-infobox.client .titre{color:#7D3C98;}
-.devis-infobox .ligne{font-size:11.5px;color:#333;margin-bottom:2px;}
-.devis-section-title{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;color:#1a1a1a;margin:18px 0 8px;}
-.devis-table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:10.5px;}
+.devis-infobox{background:#EEF5FF;border:1px solid #D2E4FF;border-radius:16px;padding:14px 16px;}
+.devis-infobox.client{background:#0B2A55;border-color:#0B2A55;}
+.devis-infobox .titre{font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-style:italic;font-size:14px;font-weight:800;color:#0A6CE8;text-transform:uppercase;letter-spacing:.1em;margin-bottom:6px;}
+.devis-infobox.client .titre{color:#6DB8FF;}
+.devis-infobox .ligne{font-size:11.5px;color:#28405F;margin-bottom:2px;}
+.devis-infobox.client .ligne{color:#E3EEFF;}
+.devis-section-title{font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-style:italic;font-size:15px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#0A6CE8;margin:20px 0 8px;padding-left:12px;border-left:4px solid #2D9BFF;}
+.devis-table{width:100% !important;min-width:0 !important;max-width:100% !important;box-sizing:border-box;table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:10.5px;border-radius:12px;overflow:hidden;}
 .devis-table th, .devis-table td{word-wrap:break-word;overflow-wrap:break-word;}
-.devis-table thead th{background:#f5f7fa;padding:8px 7px;text-align:left;font-size:9px;text-transform:uppercase;color:#666;letter-spacing:0.01em;}
-.devis-totaux{margin-top:10px;width:280px;margin-left:auto;font-size:12px;}
-.devis-totaux .row{display:flex;justify-content:space-between;padding:5px 0;color:#444;}
-.devis-totaux .ttc{font-weight:800;font-size:14px;color:#1a1a1a;background:#eafaf1;padding:9px 10px;border-radius:6px;margin-top:6px;}
-.devis-cgv{font-size:11px;color:#444;line-height:1.9;margin-top:18px;}
-.devis-signature{margin-top:40px;font-size:11px;color:#444;display:flex;justify-content:flex-end;text-align:right;}
-.devis-signature .box{width:220px;}
-.devis-footer{margin-top:30px;font-size:9px;color:#999;text-align:center;}
+.devis-table thead th{background:#0B2A55!important;padding:9px 7px;text-align:left;font-size:9px;text-transform:uppercase;color:#CFE3FF;letter-spacing:.08em;}
+.devis-totaux{margin-top:12px;width:280px;margin-left:auto;font-size:12px;}
+.devis-totaux .row{display:flex;justify-content:space-between;padding:5px 0;color:#33496B;}
+.devis-totaux .ttc{font-weight:800;font-size:15px;color:#fff;background:linear-gradient(110deg,#0A6CE8,#2D9BFF);padding:10px 14px;border-radius:12px;margin-top:6px;}
+.devis-cgv{font-size:11px;color:#33496B;line-height:1.9;margin-top:14px;}
+.devis-signature{margin-top:36px;font-size:11px;color:#33496B;display:flex;justify-content:flex-end;text-align:right;}
+.devis-signature .box{width:230px;}
+.devis-footer{display:none;}
 `;
   const html = `<div class="devis-page">
-    <div class="devis-titlebar">DEVIS DE PRESTATION DE SERVICES</div>
+    <div class="bf-band"><img src="${logoSrc("securite",{doc:true})}"><div class="bf-t"><b>BlueForce Security</b><span>Sécurité privée</span></div><div class="bf-r"><b>Devis</b>${escHtml(d.numero)}<br>${dateDevisFr}</div></div>
+    <div class="devis-in">
+    <div class="devis-titlebar">DEVIS DE PRESTATION</div>
     <div class="devis-emetteur">
       <div class="nom">${escHtml(d.em_societe)}</div>
       Adresse : ${escHtml(d.em_adresse)}<br>
@@ -5627,7 +5651,8 @@ function buildDevisInner(d) {
         <div style="border-top:1px solid #999;padding-top:4px;">Signature</div>
       </div>
     </div>
-    <div class="devis-footer">${escHtml(d.numero)} — BlueForce Security — Document généré le ${new Date().toLocaleDateString("fr-FR")}</div>
+    </div>
+    <div class="bf-foot"><span>${escHtml(d.numero)}</span><b>BlueForce Security — Généré le ${new Date().toLocaleDateString("fr-FR")}</b></div>
   </div>`;
   return {css, html};
 }
@@ -6181,12 +6206,12 @@ function buildFactureInner(d) {
     const totalTTCLigne = sousTotal*(1+d.tva_taux/100);
     return `
     <tr>
-      <td style="padding:8px 7px;border-bottom:1px solid #eee;">${escHtml(l.designation)}</td>
-      <td style="padding:8px 7px;border-bottom:1px solid #eee;text-align:right;">${fmtEuro(l.prix)}</td>
-      <td style="padding:8px 7px;border-bottom:1px solid #eee;text-align:center;">${l.quantite}</td>
-      <td style="padding:8px 7px;border-bottom:1px solid #eee;text-align:right;">${fmtEuro(sousTotal)}</td>
-      <td style="padding:8px 7px;border-bottom:1px solid #eee;text-align:center;">${d.tva_taux}%</td>
-      <td style="padding:8px 7px;border-bottom:1px solid #eee;text-align:right;font-weight:700;">${fmtEuro(totalTTCLigne)}</td>
+      <td style="padding:8px 7px;border-bottom:1px solid #E1ECFA;">${escHtml(l.designation)}</td>
+      <td style="padding:8px 7px;border-bottom:1px solid #E1ECFA;text-align:right;">${fmtEuro(l.prix)}</td>
+      <td style="padding:8px 7px;border-bottom:1px solid #E1ECFA;text-align:center;">${l.quantite}</td>
+      <td style="padding:8px 7px;border-bottom:1px solid #E1ECFA;text-align:right;">${fmtEuro(sousTotal)}</td>
+      <td style="padding:8px 7px;border-bottom:1px solid #E1ECFA;text-align:center;">${d.tva_taux}%</td>
+      <td style="padding:8px 7px;border-bottom:1px solid #E1ECFA;text-align:right;font-weight:700;">${fmtEuro(totalTTCLigne)}</td>
     </tr>`;
   }).join("");
 
@@ -11522,7 +11547,7 @@ function buildPaieInner(d) {
 .paie-grid .lbl{color:#8a94a3;font-size:10px;text-transform:uppercase;}
 .paie-grid .val{font-weight:700;}
 .paie-section-title{font-size:12px;font-weight:800;text-transform:uppercase;color:#1a1a1a;border-bottom:1px solid #ddd;padding-bottom:5px;margin:16px 0 8px;}
-.paie-totaux .row{display:flex;justify-content:space-between;padding:6px 0;font-size:12.5px;color:#333;border-bottom:1px solid #eee;}
+.paie-totaux .row{display:flex;justify-content:space-between;padding:6px 0;font-size:12.5px;color:#333;border-bottom:1px solid #E1ECFA;}
 .paie-total-final{display:flex;justify-content:space-between;font-weight:800;font-size:16px;background:#eafaf1;padding:12px 14px;border-radius:8px;margin-top:12px;}
 .paie-footer{margin-top:30px;font-size:9px;color:#999;text-align:center;}
 `;
