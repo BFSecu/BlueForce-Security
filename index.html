@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
+<meta name="bf-build" content="20261130173725">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BlueForce Security — Espace interne</title>
@@ -2394,6 +2395,11 @@ html,body{overflow-x:hidden;}
 .pc2 .p2-mat{left:53.8px;}.pc2 .p2-exp{left:184.2px;}
 .pc2 .p2-grade{position:absolute;left:25px;width:50.5px;top:130px;height:16.8px;display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-style:italic;font-weight:800;color:#fff;text-align:center;line-height:1;white-space:nowrap;}
 @media(max-width:700px){.pro-card.pc2{transform:scale(0.82);}}
+
+#bf-upd{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:2147483000;display:none;align-items:center;gap:14px;padding:12px 18px;border-radius:999px;background:linear-gradient(110deg,#0A6CE8,#2D9BFF);color:#fff;font:600 14px 'Barlow',sans-serif;box-shadow:0 14px 40px -10px rgba(10,108,232,.9);max-width:92vw;}
+#bf-upd.show{display:flex;}
+#bf-upd button{border:0;border-radius:999px;padding:7px 14px;font:700 12px 'Barlow',sans-serif;cursor:pointer;background:#fff;color:#0A6CE8;}
+#bf-upd button.g{background:rgba(255,255,255,.2);color:#fff;}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
@@ -13839,6 +13845,31 @@ async function installApp() {
 Si l'icône n'apparaît pas : l'application est peut-être déjà installée (ouvrez-la depuis le bureau ou le menu Démarrer), ou faites Ctrl+F5 pour recharger le site.`);
   }
 }
+
+// ── Mise à jour automatique : tout le monde passe sur la dernière version ──
+(function(){
+  const meta=document.querySelector('meta[name="bf-build"]'); const mine=meta?meta.content:null; if(!mine) return;
+  let box=null, timer=null, postponed=false;
+  function ui(){ if(box) return box; box=document.createElement("div"); box.id="bf-upd";
+    box.innerHTML='<span id="bf-upd-t"></span><button onclick="bfReloadNow()">Actualiser</button><button class="g" id="bf-upd-later" onclick="bfLater()">Plus tard</button>'; document.body.appendChild(box); return box; }
+  window.bfReloadNow=async function(){ try{ await fetch(location.pathname,{cache:"reload"}); }catch(e){} location.reload(); };
+  window.bfLater=function(){ postponed=true; clearInterval(timer); ui().classList.remove("show"); setTimeout(()=>{ postponed=false; }, 5*60*1000); };
+  function countdown(){ const b=ui(); b.classList.add("show"); let n=20; const t=document.getElementById("bf-upd-t");
+    const tick=()=>{ t.textContent="🔄 Mise à jour du site disponible — rechargement dans "+n+" s"; if(n--<=0){ clearInterval(timer); window.bfReloadNow(); } };
+    clearInterval(timer); tick(); timer=setInterval(tick,1000); }
+  async function check(){
+    if(postponed) return;
+    try{
+      const r=await fetch(location.pathname+"?_v="+Date.now(),{cache:"no-store",headers:{Range:"bytes=0-4000"}});
+      const txt=await r.text(); const m=txt.match(/<meta name="bf-build" content="(\d+)"/);
+      if(m && m[1]!==mine && !box?.classList.contains("show")) countdown();
+    }catch(e){}
+  }
+  setInterval(()=>{ if(!document.hidden) check(); }, 90000);
+  document.addEventListener("visibilitychange",()=>{ if(!document.hidden) check(); });
+  window.addEventListener("focus",check);
+  setTimeout(check,8000);
+})();
 if("serviceWorker" in navigator && location.protocol==="https:") {
   navigator.serviceWorker.register("sw.js").catch(e=>console.warn("Service worker non enregistré :", e.message));
 }
