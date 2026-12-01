@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta name="bf-build" content="20261201142703">
+<meta name="bf-build" content="20261201215818">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BlueForce Security — Espace interne</title>
@@ -11075,12 +11075,18 @@ const STATUT_EFFECTIF_COLORS = {
   "En service":"#52D98B", "Absent":"#F0A840", "Sanction":"#E74C3C", "En duo":"#4DA3FF",
   "En duo responsable":"#7D3C98", "Hors Service":"#7F9AB0", "Démission":"#C0392B", "Licencié":"#8B1A1A",
 };
-const TARIF_HEURE_AGENT = 200;
-const TARIF_HEURE_FORMATEUR = 300;
-const TARIF_HEURE_RESPONSABLE = 400;
+const TARIF_HEURE_AGENT = 300;
+const TARIF_HEURE_FORMATEUR = 350;
+const TARIF_HEURE_RESPONSABLE = 450;
+const TARIF_HEURE_PDG = 550;
 const TARIF_HEURE_EVENEMENT = 2200;
 function tarifHeureParGrade(role, formateur) {
-  if(role==="responsable" || role==="pdg" || role==="admin") return TARIF_HEURE_RESPONSABLE;
+  if(formateur==="pdg_adjoint" || formateur==="pdg" || role==="admin") return TARIF_HEURE_PDG;
+  if(formateur==="responsable") return TARIF_HEURE_RESPONSABLE;
+  if(formateur==="formateur") return TARIF_HEURE_FORMATEUR;
+  if(formateur==="agent1" || formateur==="agent2") return TARIF_HEURE_AGENT;
+  if(role==="pdg") return TARIF_HEURE_PDG;
+  if(role==="responsable") return TARIF_HEURE_RESPONSABLE;
   if(role==="agent" && formateur) return TARIF_HEURE_FORMATEUR;
   return TARIF_HEURE_AGENT;
 }
@@ -11214,7 +11220,7 @@ function renderEffectifsList(comptesAll) {
             </div>` : ""}
           </div>
         </div>
-        <button class="btn btn-primary btn-sm" onclick="ouvrirFichePaie('${esc(nomComplet)}','${c.service}','${c.role}',${c.formateur?"true":"false"})">📄 Fiche de paie</button>
+        <button class="btn btn-primary btn-sm" onclick="ouvrirFichePaie('${esc(nomComplet)}','${c.service}','${c.role}','${badgeKey(c)}')">📄 Fiche de paie</button>
       </div>
       <div class="eff-card-body">
         <div class="eff-field-row">
@@ -11560,7 +11566,7 @@ async function ouvrirFichePaie(agentNom, svc, role, formateur) {
   svc = svc || myService();
   currentPaieAgent = agentNom;
   currentPaieService = svc;
-  currentPaieTarif = tarifHeureParGrade(role, formateur===true||formateur==="true");
+  currentPaieTarif = tarifHeureParGrade(role, formateur);
   const now = new Date();
   let mois = now.getMonth() - 1; // mois précédent par défaut (0-indexé)
   let annee = now.getFullYear();
