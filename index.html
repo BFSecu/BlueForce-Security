@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta name="bf-build" content="20261201134259">
+<meta name="bf-build" content="20261201135454">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BlueForce Security — Espace interne</title>
@@ -2411,6 +2411,10 @@ html,body{overflow-x:hidden;}
 .lp-badges figcaption{margin-top:6px;font-size:11px;font-weight:700;color:#CFE3FF;}
 .pc2 .p2-badge{position:absolute;left:21px;top:70px;height:58px;width:58px;object-fit:contain;filter:drop-shadow(0 3px 6px rgba(0,0,0,.6));}
 @media(max-width:700px){.lp-badges{grid-template-columns:repeat(3,1fr);}.gr-badge.xl{height:120px!important;}}
+
+.pb-av.pb-bd{width:40px!important;height:46px!important;border:0!important;background:none!important;box-shadow:none!important;border-radius:0!important;}
+.pb-av.pb-bd .gr-badge{height:44px;width:auto;}
+.pb-seat.drv .pb-av.pb-bd .gr-badge{filter:drop-shadow(0 0 5px #F0A840) drop-shadow(0 3px 6px rgba(0,0,0,.6));}
 
 #bf-upd{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:2147483000;display:none;align-items:center;gap:14px;padding:12px 18px;border-radius:999px;background:linear-gradient(110deg,#0A6CE8,#2D9BFF);color:#fff;font:600 14px 'Barlow',sans-serif;box-shadow:0 14px 40px -10px rgba(10,108,232,.9);max-width:92vw;}
 #bf-upd.show{display:flex;}
@@ -9714,7 +9718,24 @@ function mkStatusOpts(sel){ return svcStatuses().map(s=>`<option value="${s}" ${
 function esc(s){ return (s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
 function fmtUpd(ts){ if(!ts) return "—"; const d=new Date(ts); return d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}); }
 
+
+window._gradeByName = window._gradeByName || {}; window._gradeMapAt = 0;
+async function refreshGradeMap() {
+  if(Date.now()-window._gradeMapAt < 120000) return;
+  window._gradeMapAt = Date.now();
+  try {
+    const [gr, pe] = await Promise.all([ sb("agents_grades?select=*"), sb("agents_comptes_v?select=id,prenom,nom") ]);
+    const byId = {}; (pe||[]).forEach(p=>byId[p.id]=p);
+    const m = {};
+    (gr||[]).forEach(g=>{ const p=byId[g.compte_id]; if(!p) return; const k=((p.prenom||"")+" "+(p.nom||"")).trim().toLowerCase(); if(!m[k] || g.service===myService()) m[k]=g; });
+    const changed = JSON.stringify(Object.keys(m).map(k=>k+badgeKey(m[k]))) !== JSON.stringify(Object.keys(window._gradeByName).map(k=>k+badgeKey(window._gradeByName[k])));
+    window._gradeByName = m;
+    if(changed && document.getElementById("patrol-table-wrap") && document.querySelector("#page-patrouilles.active")) renderPatrols();
+  } catch(e) { window._gradeMapAt = 0; }
+}
+function seatBadge(name) { const g = window._gradeByName[String(name||"").trim().toLowerCase()]; return g ? badgeImg(g,42,"pbb") : null; }
 function renderPatrols() {
+  refreshGradeMap();
   // Si on écrit dans un champ Véhicule ou Notes, on ne saute plus le rafraîchissement : ça
   // bloquait aussi les changements de statut faits par d'autres personnes tant qu'on tapait.
   // On garde seulement ce qui est en cours de frappe, et tout le reste (dont les statuts) se
@@ -9776,7 +9797,7 @@ function renderPatrols() {
       <header class="pb-head"><div class="pb-call"><b>${def.label}</b><small>📻 ${def.freq}</small></div><div class="pb-state"><i class="pb-led"></i>${stt}${k==="inter"?'<span class="pb-eq"><i></i><i></i><i></i></span>':""}</div></header>
       <div class="pb-since"><span>${filled} à bord</span><span>${p.updated_at?"Statut "+_ago(p.updated_at).replace("il y a ","depuis "):"Aucune activité"}</span></div>
       <div class="pb-leds" role="group" aria-label="Changer le statut">${states.map(st=>`<button type="button" class="pb-dot st-${ST_META[st]} ${st===stt?"on":""}" title="${st}" aria-label="${st}" onclick="setPatrolStatus('${def.id}','${st}')"><i></i></button>`).join("")}</div>
-      <div class="pb-crew">${crew.map(([f,lb])=>`<label class="pb-seat ${f==="conducteur"?"drv":""} ${p[f]?"has":""}"><span class="pb-av">${p[f]?esc(ini(p[f])):"+"}</span><span class="pb-seat-b"><span class="pb-seat-l">${lb}</span><select class="member-select" onchange="updatePatrol('${def.id}','${f}',this.value)">${mkAgentOpts(p[f])}</select></span></label>`).join("")}</div>
+      <div class="pb-crew">${crew.map(([f,lb])=>`<label class="pb-seat ${f==="conducteur"?"drv":""} ${p[f]?"has":""}">${(p[f] && seatBadge(p[f])) ? `<span class="pb-av pb-bd">${seatBadge(p[f])}</span>` : `<span class="pb-av">${p[f]?esc(ini(p[f])):"+"}</span>`}<span class="pb-seat-b"><span class="pb-seat-l">${lb}</span><select class="member-select" onchange="updatePatrol('${def.id}','${f}',this.value)">${mkAgentOpts(p[f])}</select></span></label>`).join("")}</div>
       <div class="pb-foot"><input class="vehicle-inp" data-patrol-id="${def.id}" value="${esc(p.vehicule||"")}" placeholder="🚗 Véhicule…" onchange="updatePatrol('${def.id}','vehicule',this.value)">
         <textarea class="notes-inp" data-patrol-id="${def.id}" rows="2" placeholder="Notes de l'équipe…" onchange="updatePatrol('${def.id}','notes',this.value)">${esc(p.notes||"")}</textarea>
         <div class="pb-upd">${p.updated_at?`Dernière modification à ${fmtUpd(p.updated_at)}${p.updated_by?" par "+esc(p.updated_by):""}`:"Jamais modifié"}</div></div>
