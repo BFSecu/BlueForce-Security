@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta name="bf-build" content="20261201135454">
+<meta name="bf-build" content="20261201142703">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BlueForce Security — Espace interne</title>
@@ -2407,10 +2407,11 @@ html,body{overflow-x:hidden;}
 .eff-card-top .gr-badge.eff{margin-left:auto;}
 .lp-badges{display:grid!important;grid-template-columns:repeat(6,1fr);gap:8px;align-items:end;}
 .lp-badges figure{margin:0;text-align:center;}
-.lp-badges img{width:100%;max-width:86px;height:auto;filter:drop-shadow(0 6px 12px rgba(0,0,0,.5));}
+.lp-badges img{width:auto;max-width:100%;height:var(--bh,80px);object-fit:contain;filter:drop-shadow(0 6px 12px rgba(0,0,0,.5));}
+.lp-badges figure:nth-child(1){--bh:64px}.lp-badges figure:nth-child(2){--bh:70px}.lp-badges figure:nth-child(3){--bh:77px}.lp-badges figure:nth-child(4){--bh:85px}.lp-badges figure:nth-child(5){--bh:94px}.lp-badges figure:nth-child(6){--bh:106px}
 .lp-badges figcaption{margin-top:6px;font-size:11px;font-weight:700;color:#CFE3FF;}
 .pc2 .p2-badge{position:absolute;left:21px;top:70px;height:58px;width:58px;object-fit:contain;filter:drop-shadow(0 3px 6px rgba(0,0,0,.6));}
-@media(max-width:700px){.lp-badges{grid-template-columns:repeat(3,1fr);}.gr-badge.xl{height:120px!important;}}
+@media(max-width:700px){.lp-badges{grid-template-columns:repeat(3,1fr);}.lp-badges figure{--bh:unset}.lp-badges figure img{height:auto;width:100%;max-width:90px}.gr-badge.xl{height:120px!important;}}
 
 .pb-av.pb-bd{width:40px!important;height:46px!important;border:0!important;background:none!important;box-shadow:none!important;border-radius:0!important;}
 .pb-av.pb-bd .gr-badge{height:44px;width:auto;}
