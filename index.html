@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta name="bf-build" content="20261203225522">
+<meta name="bf-build" content="20261203225920">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BlueForce Security — Espace interne</title>
@@ -2427,6 +2427,7 @@ html,body{overflow-x:hidden;}
 .abs-indet span{display:flex;flex-direction:column;gap:2px;font-size:13px;color:#EAF2FF;}
 .abs-indet small{font-size:11px;color:#8FA9C8;}
 #abs-fin:disabled{cursor:not-allowed;}
+.abs-retour{margin-top:10px;}
 
 #bf-upd{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:2147483000;display:none;align-items:center;gap:14px;padding:12px 18px;border-radius:999px;background:linear-gradient(110deg,#0A6CE8,#2D9BFF);color:#fff;font:600 14px 'Barlow',sans-serif;box-shadow:0 14px 40px -10px rgba(10,108,232,.9);max-width:92vw;}
 #bf-upd.show{display:flex;}
@@ -9956,6 +9957,19 @@ function absToggleIndet(){
   const c=document.getElementById("abs-indet"), f=document.getElementById("abs-fin"); if(!c||!f) return;
   f.disabled=c.checked; if(c.checked) f.value=""; f.closest(".field").style.opacity=c.checked?".4":"";
 }
+async function absRetour(id) {
+  const a = absences.find(x=>String(x.id)===String(id)); if(!a) return;
+  if(!confirm("Confirmer le retour de "+a.agent_nom+" ? L'absence se termine aujourd'hui.")) return;
+  const today = new Date().toISOString().slice(0,10);
+  const fin = today < a.date_debut ? a.date_debut : today;
+  try {
+    await sb(`absences?id=eq.${id}`,{method:"PATCH",body:JSON.stringify({date_fin:fin})});
+    logActivity("absence_statut", `${a.agent_nom} est de retour : absence terminée`);
+    sendDiscordWebhook("✅ Retour d'absence", `**${a.agent_nom}** est de retour (absence indéterminée terminée).`);
+    toast("✓ Retour enregistré, l'absence est terminée.");
+    await loadAll(); if(typeof renderMesAbsences==="function") renderMesAbsences();
+  } catch(e) { toast("Impossible de terminer l'absence : "+((e&&e.message)||"erreur").slice(0,80),"#E74C3C"); }
+}
 async function soumettreAbsence() {
   const nom=document.getElementById("abs-nom").value.trim();
   const debut=document.getElementById("abs-debut").value;
@@ -10032,6 +10046,7 @@ function renderAbsences() {
         <span class="absence-statut ${sc}">${a.statut}</span>
       </div>
       ${a.statut!=="Annulée"?`<div class="absence-actions" style="flex-wrap:wrap;">
+        ${absIndet(a)?`<button class="btn btn-sm btn-primary" onclick="absRetour('${a.id}')">🏠 Marquer le retour</button>`:""}
         ${a.statut!=="Validée"?`<button class="btn btn-sm btn-success" onclick="updateAbsence('${a.id}','Validée')">✓ Valider</button>`:""}
         ${a.statut!=="Refusée"?`<button class="btn btn-sm btn-danger" onclick="updateAbsence('${a.id}','Refusée')">✕ Refuser</button>`:""}
         <button class="btn btn-sm" style="background:rgba(211,84,0,0.15);color:#F0A840;border:1px solid rgba(211,84,0,0.3);" onclick="updateAbsence('${a.id}','Annulée')">⊘ Annuler</button>
@@ -10561,6 +10576,7 @@ function renderMesAbsences() {
       <div class="absence-info">
         <div class="absence-dates">📅 ${absIndet(a)?`Depuis le ${dd} — retour à une date indéterminée`:`Du ${dd} au ${df}`}</div>
         <div class="absence-motif">Motif : <strong>${esc(a.motif)}</strong></div>
+        ${absIndet(a)&&a.statut!=="Refusée"&&a.statut!=="Annulée"?`<button class="btn btn-sm btn-success abs-retour" onclick="absRetour('${a.id}')">🏠 Je suis de retour</button>`:""}
       </div>
       <span class="absence-statut ${sc[a.statut]||"as-attente"}">${a.statut||"En attente"}</span>
     </div>`;
@@ -10608,6 +10624,7 @@ function renderAbsences() {
         <span class="absence-statut ${sc}">${a.statut}</span>
       </div>
       ${a.statut!=="Annulée"?`<div class="absence-actions" style="flex-wrap:wrap;">
+        ${absIndet(a)?`<button class="btn btn-sm btn-primary" onclick="absRetour('${a.id}')">🏠 Marquer le retour</button>`:""}
         ${a.statut!=="Validée"?`<button class="btn btn-sm btn-success" onclick="updateAbsence('${a.id}','Validée')">✓ Valider</button>`:""}
         ${a.statut!=="Refusée"?`<button class="btn btn-sm btn-danger" onclick="updateAbsence('${a.id}','Refusée')">✕ Refuser</button>`:""}
         <button class="btn btn-sm" style="background:rgba(211,84,0,0.15);color:#F0A840;border:1px solid rgba(211,84,0,0.3);" onclick="updateAbsence('${a.id}','Annulée')">⊘ Annuler</button>
