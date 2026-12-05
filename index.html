@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta name="bf-build" content="20261203225920">
+<meta name="bf-build" content="20261205174154">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BlueForce Security — Espace interne</title>
@@ -11545,8 +11545,9 @@ async function renderEvenementDetail(evtId) {
   try {
     const [rows, evtRows] = await Promise.all([
       sb(`evenement_presences?evenement_id=eq.${evtId}&select=*&order=agent_nom`),
-      sb(`evenements?id=eq.${evtId}&select=heures_defaut`),
+      sb(`evenements?id=eq.${evtId}&select=*`),
     ]);
+    if(evtRows && evtRows[0]) { const fixed = await evtEnsurePresences([evtRows[0]], rows||[]); if(fixed && fixed.length>(rows||[]).length) { const r2 = await sb(`evenement_presences?evenement_id=eq.${evtId}&select=*&order=agent_nom`); if(r2) rows.splice(0, rows.length, ...r2); } }
     const heuresDefaut = (evtRows && evtRows[0] && evtRows[0].heures_defaut) || "";
     let html = `<div style="display:flex;align-items:center;gap:8px;padding:10px 0 14px;flex-wrap:wrap;">
       <label style="font-size:11px;color:var(--text2);">Heures de présence (pour tous ceux marqués « Présent ») :</label>
@@ -12836,6 +12837,36 @@ function calNav(delta) {
   renderCalendrier();
 }
 function calToday() { const n = new Date(); calMonth = {y:n.getFullYear(), m:n.getMonth()}; renderCalendrier(); }
+
+async function evtEnsurePresences(events, presences) {
+  // Crée les lignes de présence manquantes (personnes recrutées après la création de l'évènement).
+  try {
+    const today = calTodayStr();
+    const evs = (events||[]).filter(e=>e.date_evenement>=today);
+    if(!evs.length) return presences;
+    const isLeader = (role==="responsable"||role==="pdg"||role==="admin");
+    const svc = myService();
+    let names = [];
+    if(isLeader) {
+      const [comptes, grades] = await Promise.all([
+        sb("agents_comptes_v?select=id,prenom,nom"),
+        sb(`agents_grades?select=compte_id&service=eq.${svc}`),
+      ]);
+      const ids = new Set((grades||[]).map(g=>String(g.compte_id)));
+      names = (comptes||[]).filter(c=>ids.has(String(c.id)))
+        .map(c=>`${c.prenom||""} ${c.nom||""}`.trim())
+        .filter(n=>n && !TEST_ACCOUNT_NAMES.includes(n));
+    } else { const me = calMyName(); if(me) names = [me]; }
+    const have = new Set((presences||[]).map(p=>p.evenement_id+"|"+p.agent_nom));
+    const add = [];
+    evs.forEach(e=>names.forEach(n=>{ if(!have.has(e.id+"|"+n)) add.push({evenement_id:e.id, agent_nom:n, statut:"Non répondu"}); }));
+    if(!add.length) return presences;
+    const r = await fetch(SB_URL+"/rest/v1/evenement_presences", {method:"POST", headers:{...H,"Prefer":"return=representation"}, mode:"cors", body:JSON.stringify(add)});
+    if(!r.ok) return presences;
+    const created = await r.json();
+    return (presences||[]).concat((created||[]).map(c=>({inscription:null,...c})));
+  } catch(e) { return presences; }
+}
 async function renderCalendrier() {
   const el = document.getElementById("calendrier-content");
   if(!el) return;
@@ -12856,6 +12887,7 @@ async function renderCalendrier() {
         try { calPresences = await sb(`evenement_presences?select=id,evenement_id,agent_nom,statut&evenement_id=in.(${ids.join(",")})`) || []; } catch(e2) {}
       }
     }
+    if(ids.length && !calNoInscription) calPresences = await evtEnsurePresences(calEvents, calPresences);
   } catch(e) { el.innerHTML = '<div class="empty"><p>Erreur de chargement du calendrier.</p></div>'; return; }
 
   const me = calMyName(), today = calTodayStr();
@@ -13003,7 +13035,7 @@ function careerMilestone(t) {
     case "hierarchie_role": { const r = m.match(/rôle : (.+)$/); return {icon:"🔼", c:"#4DA3FF", title: r?`Nouveau rôle : ${r[1]}`:"Changement de rôle"}; }
     case "hierarchie_general": return yes ? {icon:"🌟", c:"#F0A840", title:"Nommé(e) Responsable Général"} : {icon:"▫️", c:"#7F9AB0", title:"N'est plus Responsable Général"};
     case "hierarchie_adjoint": return yes ? {icon:"🏅", c:"#F0A840", title:"Nommé(e) PDG Adjoint"} : {icon:"▫️", c:"#7F9AB0", title:"N'est plus PDG Adjoint"};
-    case "hierarchie_classe1": return yes ? {icon:"★", c:"#4DA3FF", title:"Promu(e) Agent de 1ère classe"} : {icon:"▫️", c:"#7F9AB0", title:"Repasse Agent de 2nd classe"};
+    case "hierarchie_classe1": return /(^|\s)passe Agent de 1/.test(m) ? {icon:"★", c:"#4DA3FF", title:"Promu(e) Agent de 1ère classe"} : {icon:"▫️", c:"#7F9AB0", title:"Repasse Agent de 2nd classe"};
     case "hierarchie_formateur": return yes ? {icon:"🎯", c:"#C8A0E8", title:"Devient Formateur"} : {icon:"▫️", c:"#7F9AB0", title:"N'est plus Formateur"};
     case "grade_ajoute": { const r = m.match(/Grade (.+?) ajouté \((.+?)\)/); return {icon:"➕", c:"#4DA3FF", title: r?`Nouveau grade : ${r[1]}`:"Nouveau grade", detail: r?r[2]:""}; }
     case "grade_retire": { const r = m.match(/Grade retiré : (.+)$/); return {icon:"➖", c:"#7F9AB0", title:"Grade retiré", detail: r?r[1]:""}; }
