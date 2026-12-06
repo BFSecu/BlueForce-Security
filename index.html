@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta name="bf-build" content="20261206233457">
+<meta name="bf-build" content="20261207001616">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BlueForce Security — Espace interne</title>
@@ -8777,7 +8777,7 @@ async function playGroove(tune, unlock) {
   const lf = mk(new Tone.Filter(3600,"lowpass").connect(reverb));
   const lead = mk(new Tone.PolySynth(Tone.Synth, {oscillator:{type:"sawtooth"}, envelope:{attack:0.01, decay:0.2, sustain:0.4, release:0.3}}).connect(lf)); lead.volume.value = -19;
   const pad = mk(new Tone.PolySynth(Tone.Synth, {oscillator:{type:"triangle"}, envelope:{attack:0.3, decay:0.2, sustain:0.6, release:1}}).connect(reverb)); pad.volume.value = -22;
-  const n = g.prog.length, bars = n, bar = 4*bt;
+  const n = g.prog.length, bars = 2, bar = 4*bt;
   const up = r => { const m = r.match(/^([A-G]#?)(\d)$/); return m ? m[1]+(+m[2]+1) : r; };
   for(let b=0; b<bars; b++) {
     const t0 = now + b*bar, ch = g.prog[b%n];
@@ -8791,9 +8791,15 @@ async function playGroove(tune, unlock) {
     let t = t0;
     g.mel[b%n].forEach(([nt,d])=>{ lead.triggerAttackRelease(nt, d*bt*0.9, t); t += d*bt; });
   }
-  const total = bars*bar;
-  unlock((total+2.4)*1000);
-  setTimeout(()=>{ nodes.forEach(x=>{ try{ x.dispose(); }catch(e){} }); Tone.Destination.volume.value = -14; }, (total+2.2)*1000);
+  const tEnd = now + bars*bar, tonic = g.prog[0];
+  pad.triggerAttackRelease(tonic.c, bt*1.6, tEnd);
+  lead.triggerAttackRelease([tonic.c[0].replace(/\d$/,m=>String(+m+1)), tonic.c[2].replace(/\d$/,m=>String(+m+1))], bt*1.4, tEnd);
+  bass.triggerAttackRelease(tonic.r, bt*1.2, tEnd);
+  if(g.kick!==false) kick.triggerAttackRelease("C1", 0.2, tEnd);
+  const total = bars*bar + bt*1.6;
+  setTimeout(()=>{ try{ Tone.Destination.volume.rampTo(-60, 0.5); }catch(e){} }, total*1000);
+  unlock((total+1.4)*1000);
+  setTimeout(()=>{ nodes.forEach(x=>{ try{ x.dispose(); }catch(e){} }); Tone.Destination.volume.value = -14; }, (total+1.2)*1000);
 }
 async function playWelcomeEvent(preview) {
   if(_noelWelcomePlaying) return;
