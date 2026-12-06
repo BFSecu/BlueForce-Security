@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta name="bf-build" content="20261206224754">
+<meta name="bf-build" content="20261206233457">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BlueForce Security — Espace interne</title>
@@ -8777,7 +8777,7 @@ async function playGroove(tune, unlock) {
   const lf = mk(new Tone.Filter(3600,"lowpass").connect(reverb));
   const lead = mk(new Tone.PolySynth(Tone.Synth, {oscillator:{type:"sawtooth"}, envelope:{attack:0.01, decay:0.2, sustain:0.4, release:0.3}}).connect(lf)); lead.volume.value = -19;
   const pad = mk(new Tone.PolySynth(Tone.Synth, {oscillator:{type:"triangle"}, envelope:{attack:0.3, decay:0.2, sustain:0.6, release:1}}).connect(reverb)); pad.volume.value = -22;
-  const n = g.prog.length, bars = n*2, bar = 4*bt;
+  const n = g.prog.length, bars = n, bar = 4*bt;
   const up = r => { const m = r.match(/^([A-G]#?)(\d)$/); return m ? m[1]+(+m[2]+1) : r; };
   for(let b=0; b<bars; b++) {
     const t0 = now + b*bar, ch = g.prog[b%n];
