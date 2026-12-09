@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta name="bf-build" content="20261208224420">
+<meta name="bf-build" content="20261209010510">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BlueForce Security — Espace interne</title>
@@ -11853,31 +11853,84 @@ async function enregistrerFichePaie() {
 
 function buildPaieInner(d) {
   const escHtml = s => (s||"").toString().replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
-  const primesHTML = (d.primes||[]).map(p=>`
-    <div class="row"><span>${escHtml(p.libelle)}</span><span>${fmtEuro(p.montant)}</span></div>`).join("");
+  const tarif = d.tarif_horaire||currentPaieTarif;
+  const primes = d.primes||[];
+  const statut = d.statut || "En attente";
+  const numero = "FP-" + (d.annee||new Date().getFullYear()) + String(d.mois||new Date().getMonth()+1).padStart(2,"0") + (d.id ? "-"+String(d.id).replace(/[^a-zA-Z0-9]/g,"").slice(0,4).toUpperCase() : "");
+  const dateFr = (d.created_at ? new Date(d.created_at) : new Date()).toLocaleDateString("fr-FR");
+  const primesRows = primes.map(p=>`<tr><td>${escHtml(p.libelle)}</td><td class="c">Prime</td><td class="c">—</td><td class="r">${fmtEuro(p.montant)}</td></tr>`).join("");
+  const stamp = statut==="Versée" ? "VERSÉE" : statut==="Refusée" ? "REFUSÉE" : "BULLETIN";
   const css = `
-.paie-page{width:650px;background:#fff;padding:40px;font-family:'Segoe UI',Arial,sans-serif;color:#1a1a1a;}
-.paie-titlebar{background:#1F4E7B;color:#fff;font-weight:800;font-size:16px;letter-spacing:0.03em;padding:14px 18px;border-radius:2px;margin-bottom:20px;text-align:center;}
-.paie-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:12px;margin-bottom:20px;background:#f5f7fa;padding:14px;border-radius:8px;}
-.paie-grid .lbl{color:#8a94a3;font-size:10px;text-transform:uppercase;}
-.paie-grid .val{font-weight:700;}
-.paie-section-title{font-size:12px;font-weight:800;text-transform:uppercase;color:#1a1a1a;border-bottom:1px solid #ddd;padding-bottom:5px;margin:16px 0 8px;}
-.paie-totaux .row{display:flex;justify-content:space-between;padding:6px 0;font-size:12.5px;color:#333;border-bottom:1px solid #E1ECFA;}
-.paie-total-final{display:flex;justify-content:space-between;font-weight:800;font-size:16px;background:#eafaf1;padding:12px 14px;border-radius:8px;margin-top:12px;}
-.paie-footer{margin-top:30px;font-size:9px;color:#999;text-align:center;}
+.pay-page{box-sizing:border-box;width:700px;background:#fff;padding:0;font-family:'Barlow','Segoe UI',Arial,sans-serif;color:#14213A;position:relative;border-left:7px solid #0A6CE8;}
+.pay-page *{box-sizing:border-box;}
+.pay-in{padding:28px 40px 30px;}
+.bf-band{background:linear-gradient(110deg,#050B16 0%,#0B2A55 70%,#0A6CE8 130%);padding:22px 40px;display:flex;align-items:center;gap:18px;position:relative;}
+.bf-band::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:linear-gradient(90deg,#2D9BFF,#0A6CE8 60%,transparent);}
+.bf-band img{width:62px;height:62px;object-fit:contain;flex-shrink:0;}
+.bf-band .bf-t{flex:1;}
+.bf-band .bf-t b{display:block;font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-style:italic;font-weight:800;font-size:30px;line-height:1;letter-spacing:.02em;color:#fff;text-transform:uppercase;}
+.bf-band .bf-t span{display:block;margin-top:5px;font-size:10.5px;letter-spacing:.32em;color:#6DB8FF;font-weight:600;text-transform:uppercase;}
+.bf-band .bf-r{text-align:right;color:#BFD9FF;font-size:10px;letter-spacing:.1em;text-transform:uppercase;line-height:1.5;}
+.bf-band .bf-r b{display:block;color:#fff;font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-style:italic;font-size:15px;letter-spacing:.06em;}
+.bf-foot{background:#07101F;color:#7F93B3;font-size:9.5px;letter-spacing:.08em;text-transform:uppercase;padding:12px 40px;display:flex;justify-content:space-between;}
+.bf-foot b{color:#6DB8FF;font-weight:600;}
+.pay-title{font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-style:italic;font-weight:800;font-size:25px;letter-spacing:.04em;text-transform:uppercase;color:#0A2A5C;margin-bottom:16px;display:flex;align-items:center;gap:12px;}
+.pay-title::after{content:"";flex:1;height:3px;border-radius:2px;background:linear-gradient(90deg,#0A6CE8,transparent);}
+.pay-info{background:#EEF5FF;border:1px solid #D2E4FF;border-radius:16px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px 20px;padding:16px 20px;font-size:12.5px;margin-bottom:22px;}
+.pay-info .lbl{color:#5C7DAA;font-size:9.5px;text-transform:uppercase;letter-spacing:.14em;font-weight:700;}
+.pay-info .val{font-weight:700;margin-top:3px;color:#0A2A5C;font-size:13.5px;overflow-wrap:anywhere;}
+.pay-sec{font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-style:italic;font-weight:800;font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:#0A6CE8;margin:0 0 8px;}
+.pay-table{width:100%;min-width:0;max-width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;font-size:12px;border-radius:12px;overflow:hidden;border:1px solid #D2E4FF;}
+.pay-table th{background:#0B2A55 !important;color:#fff !important;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;padding:9px 12px;text-align:left;}
+.pay-table td{padding:11px 12px;border-bottom:1px solid #E1ECFA;overflow-wrap:anywhere;}
+.pay-table tr:last-child td{border-bottom:none;}
+.pay-table tr:nth-child(even) td{background:#F6FAFF;}
+.pay-table .c{text-align:center;color:#5C7DAA;}
+.pay-table .r{text-align:right;font-weight:700;color:#0A2A5C;}
+.pay-table th.c{text-align:center;}.pay-table th.r{text-align:right;}
+.pay-sum{margin-top:18px;}
+.pay-sum .lines{flex:1;font-size:12.5px;}
+.pay-sum .lines div{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed #C9DBF5;color:#2B3F63;}
+.pay-total{width:100%;border-radius:16px;background:linear-gradient(120deg,#050B16,#0B2A55 70%,#0A6CE8 150%);color:#fff;padding:14px 18px;display:flex;flex-direction:column;justify-content:center;}
+.pay-total span{font-size:9.5px;letter-spacing:.24em;text-transform:uppercase;color:#6DB8FF;font-weight:700;}
+.pay-total b{font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-style:italic;font-weight:800;font-size:34px;line-height:1.05;margin-top:4px;}
+.pay-note{margin-top:20px;background:#FFF8E6;border:1px solid #F4DFA6;border-left:4px solid #E8A91B;border-radius:10px;padding:11px 14px;font-size:11px;color:#6B5316;line-height:1.5;}
+.pay-bottom{display:flex;justify-content:space-between;align-items:flex-end;margin-top:22px;}
+.pay-sig{font-size:11px;color:#5C7DAA;}
+.pay-sig .line{border-top:1.5px solid #0A6CE8;width:180px;margin-top:30px;}
+.pay-sig .name{font-weight:700;color:#0A2A5C;font-size:12.5px;margin-top:5px;}
+.pay-stamp{width:104px;height:104px;border-radius:50%;border:3px double #0A6CE8;color:#0A6CE8;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:8px;transform:rotate(-8deg);flex-shrink:0;}
+.pay-stamp .company{font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-style:italic;font-weight:800;font-size:13px;line-height:1.05;letter-spacing:.04em;}
+.pay-stamp .st{font-family:'Barlow Condensed','Arial Narrow',sans-serif;font-style:italic;font-weight:800;font-size:15px;margin:3px 0;letter-spacing:.08em;}
 `;
-  const html = `<div class="paie-page">
-    <div class="paie-titlebar">FICHE DE PAIE — ${(SERVICE_LABELS[d.service]||"BLUEFORCE SECURITY").toUpperCase()}</div>
-    <div class="paie-grid">
+  const html = `<div class="pay-page">
+  <div class="bf-band"><img src="${logoSrc("securite",{doc:true})}"><div class="bf-t"><b>BlueForce Security</b><span>Sécurité privée</span></div><div class="bf-r"><b>Fiche de paie</b>${escHtml(numero)}<br>${dateFr}</div></div>
+  <div class="pay-in">
+    <div class="pay-title">Bulletin de rémunération</div>
+    <div class="pay-info">
       <div><div class="lbl">Agent</div><div class="val">${escHtml(d.agent_nom)}</div></div>
       <div><div class="lbl">Période</div><div class="val">${escHtml(d.periode_label)}</div></div>
+      <div><div class="lbl">Employeur</div><div class="val">BlueForce Security</div></div>
     </div>
-    <div class="paie-section-title">Salaire de base</div>
-    <div class="paie-totaux"><div class="row"><span>${d.heures_service} heure(s) de service × ${fmtEuro(d.tarif_horaire||currentPaieTarif)}</span><span>${fmtEuro(d.salaire_base)}</span></div></div>
-    ${(d.primes||[]).length ? `<div class="paie-section-title">Primes</div><div class="paie-totaux">${primesHTML}</div>` : ""}
-    <div class="paie-total-final"><span>TOTAL NET</span><span>${fmtEuro(d.total)}</span></div>
-    <div style="margin-top:14px;font-size:11px;color:#555;text-align:center;font-style:italic;">Vous disposez de 2 semaines à compter de la réception de cette fiche de paie pour récupérer votre paie auprès d'un PDG.</div>
-    <div class="paie-footer">${SERVICE_LABELS[d.service]||"BlueForce Security"} — Fiche de paie générée le ${new Date().toLocaleDateString("fr-FR")}</div>
+    <div class="pay-sec">Détail de la rémunération</div>
+    <table class="pay-table">
+      <colgroup><col style="width:46%"><col style="width:16%"><col style="width:18%"><col style="width:20%"></colgroup>
+      <thead><tr><th>Désignation</th><th class="c">Quantité</th><th class="c">Taux</th><th class="r">Montant</th></tr></thead>
+      <tbody>
+        <tr><td>Heures de service</td><td class="c">${d.heures_service} h</td><td class="c">${fmtEuro(tarif)}</td><td class="r">${fmtEuro(d.salaire_base)}</td></tr>
+        ${primesRows}
+      </tbody>
+    </table>
+    <div class="pay-sum">
+      <div class="pay-total"><span>Total net à percevoir</span><b>${fmtEuro(d.total)}</b></div>
+    </div>
+    <div class="pay-note">Vous disposez de <b>2 semaines</b> à compter de la réception de cette fiche de paie pour récupérer votre paie auprès d'un PDG.</div>
+    <div class="pay-bottom">
+      <div class="pay-sig">Fait à Vanderville, le ${dateFr}<div class="line"></div><div class="name">${escHtml(d.created_by||"La Direction")}</div><div>BlueForce Security</div></div>
+      <div class="pay-stamp"><div class="company">BLUEFORCE<br>SECURITY</div><div class="st">${stamp}</div><div style="letter-spacing:.1em;">${escHtml((d.periode_label||"").toUpperCase())}</div></div>
+    </div>
+  </div>
+  <div class="bf-foot"><span>${escHtml(numero)}</span><b>BlueForce Security — Généré le ${new Date().toLocaleDateString("fr-FR")}</b></div>
   </div>`;
   return {css, html};
 }
@@ -11887,7 +11940,7 @@ async function renderPaieAsJPEG(data) {
   const zone = document.getElementById("doc-render-zone");
   zone.innerHTML = `<style>${css}</style>${html}`;
   await new Promise(r=>setTimeout(r,60));
-  const target = zone.querySelector(".paie-page");
+  const target = zone.querySelector(".pay-page");
   const canvas = await html2canvas(target, {scale:2, backgroundColor:"#ffffff", useCORS:true});
   zone.innerHTML = "";
   return await new Promise(resolve=>{ canvas.toBlob(blob=>resolve(URL.createObjectURL(blob)), "image/jpeg", 0.95); });
