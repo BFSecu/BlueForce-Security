@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta name="bf-build" content="20261209010510">
+<meta name="bf-build" content="20261210231628">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BlueForce Security — Espace interne</title>
@@ -8598,7 +8598,7 @@ function finishLaunch() {
     loadAll();
     checkSanctionGate();
     checkAccountStillExists();
-    _refreshInterval = setInterval(()=>{ if(document.hidden) return; loadAll(); checkSanctionGate(); checkAccountStillExists(); }, 30000);
+    _refreshInterval = setInterval(()=>{ if(document.hidden) return; loadAll(); checkSanctionGate(); checkAccountStillExists(); }, 15000);
   }
 }
 // Si le compte connecté a été supprimé (ex : compte de test), on déconnecte de force dans
@@ -9170,7 +9170,20 @@ async function refreshNoelFlag() {
     if(now!==before || (now && evMsg(now)!==msgBefore)) { renderLanding(); applyNoelTheme(); if(typeof updateTopbarBranding==='function') updateTopbarBranding(); }
   } catch(_) {}
 }
-setInterval(()=>{ if(!document.hidden) refreshNoelFlag(); }, 15000);
+setInterval(()=>{ if(!document.hidden) refreshNoelFlag(); }, 10000);
+let _lastBackSync = 0;
+document.addEventListener("visibilitychange", ()=>{ if(document.hidden || Date.now()-_lastBackSync<4000 || role==="candidat" || !role) return; _lastBackSync=Date.now(); try{ loadAll(); }catch(e){} });
+window.addEventListener("focus", ()=>{ if(Date.now()-_lastBackSync<4000 || role==="candidat" || !role) return; _lastBackSync=Date.now(); try{ loadAll(); }catch(e){} });
+// calendrier : mise à jour automatique des réponses (toutes les 12 s tant que la page est ouverte)
+setInterval(()=>{
+  try {
+    if(document.hidden) return;
+    const pg = document.getElementById("page-calendrier"); if(!pg || !pg.classList.contains("active")) return;
+    const modal = document.getElementById("cal-modal"); if(modal && modal.classList.contains("show")) return;
+    const cr = document.getElementById("cal-create-modal"); if(cr && cr.classList.contains("show")) return;
+    renderCalendrier();
+  } catch(e) {}
+}, 12000);
 document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) refreshNoelFlag(); });
 window.addEventListener("focus", ()=>refreshNoelFlag());
 document.addEventListener("click",ev=>{ const h=ev.target.closest&&ev.target.closest("#ns-create-card .card-hdr"); if(h) h.parentElement.classList.toggle("open"); });
@@ -11676,6 +11689,7 @@ async function renderEvenementDetail(evtId) {
       sb(`evenements?id=eq.${evtId}&select=*`),
     ]);
     if(evtRows && evtRows[0]) { const fixed = await evtEnsurePresences([evtRows[0]], rows||[]); if(fixed && fixed.length>(rows||[]).length) { const r2 = await sb(`evenement_presences?evenement_id=eq.${evtId}&select=*&order=agent_nom`); if(r2) rows.splice(0, rows.length, ...r2); } }
+    { const dd = evtDedupe(rows||[]); if(dd.extra.length) { rows.splice(0, rows.length, ...dd.rows); evtPurgeDoublons(dd.extra); } }
     const heuresDefaut = (evtRows && evtRows[0] && evtRows[0].heures_defaut) || "";
     let html = `<div style="display:flex;align-items:center;gap:8px;padding:10px 0 14px;flex-wrap:wrap;">
       <label style="font-size:11px;color:var(--text2);">Heures de présence (pour tous ceux marqués « Présent ») :</label>
@@ -13007,6 +13021,29 @@ function calNav(delta) {
 }
 function calToday() { const n = new Date(); calMonth = {y:n.getFullYear(), m:n.getMonth()}; renderCalendrier(); }
 
+
+function evtNormName(n){ return String(n||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ").trim().toLowerCase(); }
+function evtDedupe(rows) {
+  // garde UNE ligne par (évènement, personne) : celle qui a une réponse en priorité
+  const best = new Map(), extra = [];
+  const score = p => (p.inscription ? 4 : 0) + (p.statut && p.statut!=="Non répondu" ? 2 : 0);
+  (rows||[]).forEach(p=>{
+    const k = p.evenement_id+"|"+evtNormName(p.agent_nom);
+    const cur = best.get(k);
+    if(!cur) best.set(k,p);
+    else if(score(p) > score(cur)) { extra.push(cur); best.set(k,p); }
+    else extra.push(p);
+  });
+  return {rows:[...best.values()], extra};
+}
+async function evtPurgeDoublons(extra) {
+  try {
+    const isLeader = (role==="responsable"||role==="pdg"||role==="admin");
+    const ids = (extra||[]).map(p=>p.id).filter(Boolean);
+    if(!isLeader || !ids.length) return;
+    await sb(`evenement_presences?id=in.(${ids.join(",")})`, {method:"DELETE"});
+  } catch(e) {}
+}
 async function evtEnsurePresences(events, presences) {
   // Crée les lignes de présence manquantes (personnes recrutées après la création de l'évènement).
   try {
@@ -13026,11 +13063,15 @@ async function evtEnsurePresences(events, presences) {
         .map(c=>`${c.prenom||""} ${c.nom||""}`.trim())
         .filter(n=>n && !TEST_ACCOUNT_NAMES.includes(n));
     } else { const me = calMyName(); if(me) names = [me]; }
-    const have = new Set((presences||[]).map(p=>p.evenement_id+"|"+p.agent_nom));
+    let fresh = presences||[];
+    try { fresh = await sb(`evenement_presences?select=id,evenement_id,agent_nom,statut,inscription&evenement_id=in.(${evs.map(e=>e.id).join(",")})`) || fresh; } catch(_) {}
+    presences = fresh;
+    const have = new Set((presences||[]).map(p=>p.evenement_id+"|"+evtNormName(p.agent_nom)));
     const add = [];
-    evs.forEach(e=>names.forEach(n=>{ if(!have.has(e.id+"|"+n)) add.push({evenement_id:e.id, agent_nom:n, statut:"Non répondu"}); }));
+    evs.forEach(e=>names.forEach(n=>{ if(!have.has(e.id+"|"+evtNormName(n))) add.push({evenement_id:e.id, agent_nom:n, statut:"Non répondu"}); }));
     if(!add.length) return presences;
-    const r = await fetch(SB_URL+"/rest/v1/evenement_presences", {method:"POST", headers:{...H,"Prefer":"return=representation"}, mode:"cors", body:JSON.stringify(add)});
+    let r = await fetch(SB_URL+"/rest/v1/evenement_presences?on_conflict=evenement_id,agent_nom", {method:"POST", headers:{...H,"Prefer":"return=representation,resolution=ignore-duplicates"}, mode:"cors", body:JSON.stringify(add)});
+    if(!r.ok) r = await fetch(SB_URL+"/rest/v1/evenement_presences", {method:"POST", headers:{...H,"Prefer":"return=representation"}, mode:"cors", body:JSON.stringify(add)});
     if(!r.ok) return presences;
     const created = await r.json();
     return (presences||[]).concat((created||[]).map(c=>({inscription:null,...c})));
@@ -13057,6 +13098,7 @@ async function renderCalendrier() {
       }
     }
     if(ids.length && !calNoInscription) calPresences = await evtEnsurePresences(calEvents, calPresences);
+    { const dd = evtDedupe(calPresences); calPresences = dd.rows; evtPurgeDoublons(dd.extra); }
   } catch(e) { el.innerHTML = '<div class="empty"><p>Erreur de chargement du calendrier.</p></div>'; return; }
 
   const me = calMyName(), today = calTodayStr();
