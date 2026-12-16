@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta name="bf-build" content="20261216181941">
+<meta name="bf-build" content="20261216184424">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BlueForce Security — Espace interne</title>
@@ -2506,7 +2506,7 @@ html.ev-pride body::before{height:5px;background-size:200% 100%;animation:pr-shi
 .fm-cat-h{display:flex;align-items:center;gap:10px;padding:11px 14px;background:rgba(10,132,255,.10);border-bottom:1px solid var(--border);}
 .fm-cat-t{font-family:var(--font-display);font-size:19px;font-weight:700;letter-spacing:.4px;flex:1;}
 .fm-cat-n{font-size:12px;color:var(--text2);}
-.fm-head,.fm-row{display:grid;grid-template-columns:minmax(150px,1.2fr) 290px 140px minmax(160px,1.4fr) 34px;gap:10px;align-items:center;padding:8px 14px;}
+.fm-head,.fm-row{display:grid;grid-template-columns:minmax(150px,1.2fr) 290px 140px minmax(160px,1.4fr);gap:10px;align-items:center;padding:8px 14px;}
 .fm-head{font-size:10.5px;letter-spacing:1px;text-transform:uppercase;color:var(--text3);font-weight:700;padding-bottom:2px;}
 .fm-row{border-top:1px solid rgba(255,255,255,.05);}
 .fm-st{display:flex;gap:4px;}
@@ -2521,14 +2521,21 @@ html.ev-pride body::before{height:5px;background-size:200% 100%;animation:pr-shi
   .fm-newgrid{grid-template-columns:1fr;}
   .fm-sumgrid{grid-template-columns:1fr;}
   .fm-head{display:none;}
-  .fm-row{grid-template-columns:1fr 1fr 34px;padding:12px 14px;}
+  .fm-row{grid-template-columns:1fr 1fr;padding:12px 14px;}
   .fm-row .fm-lbl{grid-column:1/-1;}
   .fm-row .fm-st{grid-column:1/-1;}
-  .fm-row .fm-d{grid-column:1/3;}
+  .fm-row .fm-d{grid-column:1/-1;}
   .fm-row .fm-note{grid-column:1/-1;}
-  .fm-row .fm-x{grid-column:3;grid-row:3;}
   .fm-search{max-width:none;}
 }
+
+.fm-name{font-size:13.5px;font-weight:600;}
+.fm-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px;}
+.fm-tg{font-size:10.5px;padding:1px 7px;border-radius:99px;border:1px solid rgba(255,255,255,.14);color:var(--text2);}
+.fm-evban{margin:0 0 12px;padding:10px 14px;border-radius:11px;background:rgba(10,132,255,.10);border:1px solid var(--border);font-size:13px;}
+.fm-evtag{display:inline-block;margin-left:8px;font-size:10.5px;padding:1px 8px;border-radius:99px;border:1px solid rgba(255,255,255,.14);color:var(--text3);font-weight:600;white-space:nowrap;}
+.fm-evtag.ok{color:#52D98B;border-color:#52D98B66;background:rgba(82,217,139,.08);}
+.fm-new0{opacity:.78;border-style:dashed;}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
@@ -3847,7 +3854,7 @@ html.ev-pride body::before{height:5px;background-size:200% 100%;animation:pr-shi
     <div class="ev-layout">
       <div class="ev-main">
         <div class="ev-meta">
-          <div class="field" style="flex:1;min-width:220px;margin:0;"><label id="eval-agent-label">Agent de sécurité évalué *</label><input id="eval-agent" placeholder="Prénom NOM" list="eval-agents-list"><datalist id="eval-agents-list"></datalist></div>
+          <div class="field" style="flex:1;min-width:220px;margin:0;"><label id="eval-agent-label">Agent de sécurité évalué *</label><input id="eval-agent" placeholder="Prénom NOM" list="eval-agents-list" onchange="fmEvalLoad()"><datalist id="eval-agents-list"></datalist></div>
           <div class="field" style="width:190px;margin:0;"><label>Date</label><input type="date" id="eval-date"></div>
         </div>
         <div id="eval-grid"></div>
@@ -3868,25 +3875,11 @@ html.ev-pride body::before{height:5px;background-size:200% 100%;animation:pr-shi
   <!-- PAGE SUIVI DE FORMATIONS (Formateur et au-dessus) -->
   <div class="page" id="page-formations">
     <div class="page-title">Suivi de <span>formations</span></div>
-    <div class="page-sub">Grille de suivi : ce qui a été vu, à quelle date, ce qu'il reste à faire, et vos commentaires.</div>
+    <div class="page-sub">Une seule formation pour tous, basée sur la grille d'évaluation : ce qui a été vu, quand, ce qu'il reste à faire. Un point « Acquis » est prêt à être évalué.</div>
     <div id="fm-home">
       <div class="fm-bar">
         <input id="fm-search" class="fm-in fm-search" placeholder="🔎 Rechercher un agent…" oninput="fmRenderList()">
         <div class="fm-filtres" id="fm-filtres"></div>
-        <button class="btn btn-primary" style="margin-left:auto;" onclick="fmToggleNew()">＋ Nouveau suivi</button>
-      </div>
-      <div class="card fm-new" id="fm-new" style="display:none;">
-        <div class="card-body">
-          <div class="fm-newgrid">
-            <div class="field" style="margin:0;"><label>Agent suivi *</label><input id="fm-new-agent" placeholder="Prénom NOM" list="fm-agents-list"><datalist id="fm-agents-list"></datalist></div>
-            <div class="field" style="margin:0;"><label>Modèle de grille</label><select id="fm-new-modele" onchange="fmModeleChange()"></select></div>
-            <div class="field" style="margin:0;"><label>Nom de la formation</label><input id="fm-new-nom" placeholder="Formation initiale"></div>
-          </div>
-          <div style="display:flex;gap:8px;margin-top:14px;justify-content:flex-end;flex-wrap:wrap;">
-            <button class="btn btn-ghost" onclick="fmToggleNew(false)">Annuler</button>
-            <button class="btn btn-success" onclick="fmCreate()">✓ Créer le suivi</button>
-          </div>
-        </div>
       </div>
       <div class="fm-list" id="fm-list"><div class="empty"><p>Chargement…</p></div></div>
     </div>
@@ -4946,6 +4939,7 @@ function evCatStats(criteres) {
 const evBars = criteres => `<div class="ev-bars">${evCatStats(criteres).map(c=>`<div class="ev-bar"><span>${esc(c.cat)}</span><i><em style="width:${c.pct||0}%;background:${c.pct==null?"#45576b":EV_COL(c.pct)}"></em></i><b>${c.pct==null?"—":c.pct+"%"}</b></div>`).join("")}</div>`;
 
 function renderEvalTable() {
+  setTimeout(()=>{ try{ fmEvalDecorate(); }catch(e){} },0);
   const host = document.getElementById("eval-grid");
   if(!host) return;
   const crit = getEvalCriteres();
@@ -5045,49 +5039,49 @@ async function enregistrerEvaluation() {
 
 
 // ─── SUIVI DE FORMATIONS (Formateur et au-dessus) ────────────────────
-const FM_ST = {a_voir:{l:"Non vu",c:"#7F9AB0"}, vu:{l:"Vu",c:"#4DA3FF"}, acquis:{l:"Acquis",c:"#52D98B"}, a_revoir:{l:"À revoir",c:"#F0A840"}};
-const FM_MODELES = {
-  initiale:{nom:"Formation initiale", cats:[
-    ["Tir",["Règles de sécurité et manipulation","Maniement de l'arme","Tir statique","Tir en mouvement","Rechargement et enrayage","Tir sous stress / de nuit"]],
-    ["Intervention",["Palpation et fouille","Interpellation et contrôle","Usage proportionné de la force","Désescalade et gestion de conflit","Menottage"]],
-    ["Terrain",["Patrouille","Contrôle d'accès","Intervention sur alarme","Escorte / protection rapprochée"]],
-    ["Communication et administratif",["Radio et codes","Rédaction de rapport","Prise et fin de service"]],
-    ["Cadre et secours",["Cadre légal et droits","Premiers secours","Conduite du véhicule de service"]]
-  ]},
-  tir:{nom:"Formation tir", cats:[
-    ["Tir",["Règles de sécurité et manipulation","Maniement de l'arme","Tir statique","Tir en mouvement","Rechargement et enrayage","Tir sous stress / de nuit","Évaluation finale de tir"]]
-  ]},
-  intervention:{nom:"Formation intervention", cats:[
-    ["Intervention",["Palpation et fouille","Interpellation et contrôle","Usage proportionné de la force","Désescalade et gestion de conflit","Menottage","Mise en situation"]]
-  ]},
-  vierge:{nom:"Formation personnalisée", cats:[["Modules",[]]]}
-};
+// Même grille pour tout le monde : les critères de la grille d'évaluation + un bloc de formation complémentaire.
+// « Acquis » en formation = le critère est prêt à être évalué (repéré dans la page Évaluations).
+const FM_ST = {a_voir:{l:"Non vu",c:"#7F9AB0"}, vu:{l:"Vu",c:"#4DA3FF"}, a_revoir:{l:"À revoir",c:"#F0A840"}, acquis:{l:"Acquis",c:"#52D98B"}};
+const FM_EXTRA = [["Tir et armement (formation seule, hors évaluation)",["Règles de sécurité et manipulation de l'arme","Tir statique","Tir en mouvement","Rechargement et enrayage","Tir sous stress / de nuit"]]];
 let fmRows = [], fmCur = null, fmDirty = false;
 function fmAllowed(){ return role==="admin"||role==="pdg"||role==="responsable"||(role==="agent"&&currentCompte&&!!currentCompte.formateur); }
 function fmUid(){ return Math.random().toString(36).slice(2,9); }
 function fmFr(d){ if(!d) return "—"; try{ return new Date(d+"T12:00:00").toLocaleDateString("fr-FR",{day:"numeric",month:"short",year:"numeric"}); }catch(e){ return d; } }
+function fmBase(){
+  const out = [];
+  (getEvalCriteres()||[]).forEach(c=>out.push({cat:c.cat,label:c.nom,max:c.max,elim:!!c.elim,ev:true}));
+  FM_EXTRA.forEach(([cat,ls])=>ls.forEach(l=>out.push({cat,label:l,max:0,elim:false,ev:false})));
+  return out;
+}
+function fmSync(items){
+  const old = {}; (items||[]).forEach(i=>{ old[(i.label||"").toLowerCase()] = i; });
+  return fmBase().map(b=>{ const o = old[b.label.toLowerCase()]||{};
+    return {id:o.id||fmUid(), cat:b.cat, label:b.label, max:b.max, elim:b.elim, ev:b.ev, statut:o.statut||"a_voir", date:o.date||"", note:o.note||""}; });
+}
 function fmStats(items){
-  const st = {a_voir:0,vu:0,acquis:0,a_revoir:0};
-  let last = "";
-  (items||[]).forEach(i=>{ st[i.statut||"a_voir"] = (st[i.statut||"a_voir"]||0)+1; if(i.date && i.date>last) last=i.date; });
-  const total = (items||[]).length;
-  return {st, total, pct: total ? Math.round(st.acquis/total*100) : 0, last, reste: (items||[]).filter(i=>i.statut!=="acquis")};
+  const st = {a_voir:0,vu:0,acquis:0,a_revoir:0}; let last = "";
+  (items||[]).forEach(i=>{ const k=i.statut||"a_voir"; st[k]=(st[k]||0)+1; if(i.date && i.date>last) last=i.date; });
+  const total = (items||[]).length, ev = (items||[]).filter(i=>i.ev!==false);
+  return {st, total, pct: total ? Math.round(st.acquis/total*100) : 0, last, reste:(items||[]).filter(i=>i.statut!=="acquis"),
+    evTotal:ev.length, evPret:ev.filter(i=>i.statut==="acquis").length};
 }
 function fmProgBar(stt){
   const t = stt.total||1;
   return `<div class="fm-prog">${["acquis","vu","a_revoir"].map(k=>`<i style="width:${stt.st[k]/t*100}%;background:${FM_ST[k].c}"></i>`).join("")}</div>`;
 }
+function fmNoms(){
+  const noms = (agents||[]).filter(n=>!TEST_ACCOUNT_NAMES.includes(n));
+  fmRows.forEach(r=>{ if(!noms.some(n=>n.toLowerCase()===(r.agent_nom||"").toLowerCase())) noms.push(r.agent_nom); });
+  return noms.sort((a,b)=>a.localeCompare(b,"fr",{sensitivity:"base"}));
+}
+function fmRowOf(nom){ return fmRows.find(r=>(r.agent_nom||"").toLowerCase()===(nom||"").toLowerCase()); }
 async function loadFormations(){
   const list = document.getElementById("fm-list");
   if(!fmAllowed()){ list.innerHTML = '<div class="empty"><p>Cette page est réservée aux formateurs et aux grades supérieurs.</p></div>'; return; }
-  fmShowHome();
-  const dl = document.getElementById("fm-agents-list");
-  if(dl) dl.innerHTML = agents.map(a=>`<option value="${esc(a)}">`).join("");
-  const sel = document.getElementById("fm-new-modele");
-  if(sel && !sel.options.length){ sel.innerHTML = Object.keys(FM_MODELES).map(k=>`<option value="${k}">${esc(FM_MODELES[k].nom)}</option>`).join(""); fmModeleChange(); }
+  if(!fmCur) fmShowHome();
   try {
-    fmRows = (await sb("formations_suivi?select=*&order=updated_at.desc&limit=300")) || [];
-    fmRenderList();
+    fmRows = (await sb("formations_suivi?select=*&order=updated_at.desc&limit=500")) || [];
+    if(!fmCur) fmRenderList();
   } catch(e) {
     const m = String(e.message||e);
     list.innerHTML = /formations_suivi|PGRST205|relation|schema cache/i.test(m)
@@ -5098,49 +5092,37 @@ async function loadFormations(){
 function fmSetFiltre(f){ window._fmFiltre = f; fmRenderList(); }
 function fmRenderList(){
   const el = document.getElementById("fm-list"); if(!el) return;
-  const f = window._fmFiltre || "cours";
+  const f = window._fmFiltre || "tous";
   const fb = document.getElementById("fm-filtres");
-  if(fb) fb.innerHTML = [["cours","En cours"],["termine","Terminées"],["tous","Toutes"]].map(([k,l])=>`<button class="btn btn-sm ${f===k?"btn-primary":"btn-ghost"}" onclick="fmSetFiltre('${k}')">${l}</button>`).join("");
+  if(fb) fb.innerHTML = [["tous","Tous"],["cours","En cours"],["nouveau","Pas commencé"],["termine","Terminée"]].map(([k,l])=>`<button class="btn btn-sm ${f===k?"btn-primary":"btn-ghost"}" onclick="fmSetFiltre('${k}')">${l}</button>`).join("");
   const q = (document.getElementById("fm-search")?.value||"").trim().toLowerCase();
-  const rows = fmRows.filter(r=>(!q || ((r.agent_nom||"")+" "+(r.formation||"")).toLowerCase().includes(q)) && (f==="tous" || (f==="termine" ? r.termine : !r.termine)));
-  if(!rows.length){ el.innerHTML = '<div class="empty" style="grid-column:1/-1;"><div class="empty-icon">🎓</div><p>'+(fmRows.length?"Aucun suivi ne correspond.":"Aucun suivi de formation pour l'instant. Clique sur « Nouveau suivi » pour commencer.")+'</p></div>'; return; }
-  el.innerHTML = rows.map(r=>{
-    const stt = fmStats(r.items);
-    return `<div class="fm-card ${r.termine?"done":""}" onclick="fmOpen('${r.id}')">
-      <div class="fm-c-top"><div><div class="fm-c-nom">${esc(r.agent_nom)}</div><div class="fm-c-form">${esc(r.formation||"Formation")}</div></div><div class="fm-pct">${stt.pct}%</div></div>
+  const cards = fmNoms().filter(n=>!q || n.toLowerCase().includes(q)).map(n=>({n, r:fmRowOf(n)}))
+    .filter(({r})=> f==="tous" || (f==="nouveau" ? !r : f==="termine" ? (r&&r.termine) : (r&&!r.termine)));
+  if(!cards.length){ el.innerHTML = '<div class="empty" style="grid-column:1/-1;"><div class="empty-icon">🎓</div><p>Aucun agent ne correspond.</p></div>'; return; }
+  el.innerHTML = cards.map(({n,r})=>{
+    const ne = JSON.stringify(n).replace(/"/g,"&quot;");
+    if(!r) return `<div class="fm-card fm-new0" onclick='fmStart(${ne})'>
+      <div class="fm-c-top"><div><div class="fm-c-nom">${esc(n)}</div><div class="fm-c-form">Suivi pas encore commencé</div></div><div class="fm-pct" style="color:var(--text3)">0%</div></div>
+      <div class="fm-prog"></div><div class="fm-c-meta"><span>Cliquer pour ouvrir la grille</span></div></div>`;
+    const stt = fmStats(fmSync(r.items));
+    return `<div class="fm-card ${r.termine?"done":""}" onclick='fmStart(${ne})'>
+      <div class="fm-c-top"><div><div class="fm-c-nom">${esc(n)}</div><div class="fm-c-form">${r.termine?"✔ Formation terminée":"Formation en cours"}</div></div><div class="fm-pct">${stt.pct}%</div></div>
       ${fmProgBar(stt)}
-      <div class="fm-c-meta"><span>✅ ${stt.st.acquis}/${stt.total} acquis</span><span>⏳ ${stt.reste.length} à faire</span>${stt.st.a_revoir?`<span style="color:#F0A840;">↺ ${stt.st.a_revoir} à revoir</span>`:""}</div>
-      <div class="fm-c-meta"><span>📅 Dernière séance : ${fmFr(r.derniere_seance||stt.last)}</span>${r.termine?'<span class="fm-tag" style="color:#52D98B;">✔ Terminée</span>':""}</div>
+      <div class="fm-c-meta"><span>✅ ${stt.evPret}/${stt.evTotal} prêts à évaluer</span><span>⏳ ${stt.reste.length} à faire</span>${stt.st.a_revoir?`<span style="color:#F0A840;">↺ ${stt.st.a_revoir} à revoir</span>`:""}</div>
+      <div class="fm-c-meta"><span>📅 Dernière séance : ${fmFr(r.derniere_seance||stt.last)}</span></div>
     </div>`;
   }).join("");
 }
-function fmToggleNew(show){
-  const b = document.getElementById("fm-new"); if(!b) return;
-  const on = show===undefined ? b.style.display==="none" : show;
-  b.style.display = on ? "" : "none";
-  if(on) document.getElementById("fm-new-agent")?.focus();
-}
-function fmModeleChange(){
-  const k = document.getElementById("fm-new-modele")?.value||"initiale";
-  const n = document.getElementById("fm-new-nom"); if(n) n.value = FM_MODELES[k].nom;
-}
-async function fmCreate(){
-  const agent = (document.getElementById("fm-new-agent")?.value||"").trim();
-  if(!agent){ toast("Indique l'agent suivi.","#E74C3C"); return; }
-  const k = document.getElementById("fm-new-modele")?.value||"initiale";
-  const nom = (document.getElementById("fm-new-nom")?.value||"").trim() || FM_MODELES[k].nom;
-  const items = [];
-  FM_MODELES[k].cats.forEach(([cat,labels])=>labels.forEach(l=>items.push({id:fmUid(),cat,label:l,statut:"a_voir",date:"",note:""})));
+async function fmStart(nom){
+  const ex = fmRowOf(nom);
+  if(ex){ fmOpen(String(ex.id)); return; }
   try {
     const r = await fetch(SB_URL+"/rest/v1/formations_suivi", {method:"POST", headers:{...H,"Prefer":"return=representation"}, mode:"cors",
-      body: JSON.stringify({agent_nom:agent, formation:nom, items, cree_par:identityLabel(), formateurs:[identityLabel()], service:myService()})});
+      body: JSON.stringify({agent_nom:nom, formation:"Formation", items:fmSync([]), cree_par:identityLabel(), formateurs:[identityLabel()], service:myService()})});
     if(!r.ok) throw new Error((await r.text()).slice(0,200));
     const row = (await r.json())[0];
     fmRows.unshift(row);
-    logActivity("formation_creee", `Suivi de formation « ${nom} » ouvert pour ${agent}`);
-    toast("✓ Suivi créé");
-    fmToggleNew(false);
-    document.getElementById("fm-new-agent").value = "";
+    logActivity("formation_creee", `Suivi de formation ouvert pour ${nom}`);
     fmOpen(String(row.id));
   } catch(e) { toast("Erreur : "+e.message,"#E74C3C"); }
 }
@@ -5160,26 +5142,24 @@ function fmMark(on=true){
 function fmOpen(id){
   const row = fmRows.find(r=>String(r.id)===String(id)); if(!row) return;
   fmCur = JSON.parse(JSON.stringify(row));
-  if(!Array.isArray(fmCur.items)) fmCur.items = [];
+  fmCur.items = fmSync(fmCur.items);
   document.getElementById("fm-home").style.display = "none";
   const d = document.getElementById("fm-detail"); d.style.display = "";
   d.innerHTML = `
     <div class="fm-top">
       <button class="btn btn-ghost btn-sm" onclick="fmBack()">← Retour</button>
-      <div class="fm-ttl"><div class="fm-agent">${esc(fmCur.agent_nom)}</div>
-        <input class="fm-in" id="fm-nom" value="${esc(fmCur.formation||"")}" placeholder="Nom de la formation" oninput="fmCur.formation=this.value;fmMark()"></div>
+      <div class="fm-ttl"><div class="fm-agent">${esc(fmCur.agent_nom)}</div></div>
       <label class="fm-term"><input type="checkbox" id="fm-termine" ${fmCur.termine?"checked":""} onchange="fmCur.termine=this.checked;fmMark()"> Formation terminée</label>
     </div>
     <div class="card"><div class="card-body" id="fm-sum"></div></div>
     <div id="fm-grid"></div>
-    <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;"><button class="btn btn-ghost btn-sm" onclick="fmAddCat()">＋ Nouvelle catégorie</button></div>
     <div class="card" style="margin-top:18px;"><div class="card-body">
-      <div class="field"><label>Reste à faire / prochaine séance</label><textarea rows="2" id="fm-reste" placeholder="Ex. : refaire le tir en mouvement, passer le contrôle radio…" oninput="fmCur.reste=this.value;fmMark()">${esc(fmCur.reste||"")}</textarea></div>
+      <div class="field"><label>Reste à faire / prochaine séance</label><textarea rows="2" id="fm-reste" placeholder="Ex. : refaire le tir en mouvement, revoir le langage radio…" oninput="fmCur.reste=this.value;fmMark()">${esc(fmCur.reste||"")}</textarea></div>
       <div class="field" style="margin-bottom:0;"><label>Commentaire général</label><textarea rows="3" id="fm-comm" placeholder="Attitude, points forts, remarques pour les prochains formateurs…" oninput="fmCur.commentaire=this.value;fmMark()">${esc(fmCur.commentaire||"")}</textarea></div>
     </div></div>
     <div class="fm-sticky">
       <div class="fm-dirty" id="fm-dirty">● Modifications non enregistrées</div>
-      <button class="btn btn-danger btn-sm" onclick="fmDelete()">🗑 Supprimer</button>
+      <button class="btn btn-danger btn-sm" onclick="fmDelete()">🗑 Réinitialiser</button>
       <button class="btn btn-ghost btn-sm" onclick="fmCopy()">📋 Copier le récap</button>
       <button class="btn btn-success" onclick="fmSave()">💾 Enregistrer</button>
     </div>`;
@@ -5191,7 +5171,8 @@ function fmRenderSummary(){
   const stt = fmStats(fmCur.items);
   const noms = (fmCur.formateurs||[]).join(", ");
   el.innerHTML = `<div class="fm-sumgrid">
-    <div><div class="fm-big">${stt.pct}<small>%</small></div><div style="font-size:12px;color:var(--text2);margin-top:4px;">${stt.st.acquis} acquis sur ${stt.total}</div></div>
+    <div><div class="fm-big">${stt.pct}<small>%</small></div><div style="font-size:12px;color:var(--text2);margin-top:4px;">${stt.st.acquis} acquis sur ${stt.total}</div>
+      <div style="font-size:12px;color:#52D98B;margin-top:6px;font-weight:700;">🎯 ${stt.evPret}/${stt.evTotal} critères prêts à être évalués</div></div>
     <div>${fmProgBar(stt)}
       <div class="fm-chips">${Object.keys(FM_ST).map(k=>`<span class="fm-chip" style="--c:${FM_ST[k].c}">${FM_ST[k].l} : ${stt.st[k]}</span>`).join("")}</div>
       <div class="fm-lbl2">Reste à faire (${stt.reste.length})</div>
@@ -5201,22 +5182,19 @@ function fmRenderSummary(){
 }
 function fmRenderGrid(){
   const el = document.getElementById("fm-grid"); if(!el||!fmCur) return;
-  const cats = [...new Set(fmCur.items.map(i=>i.cat||"Modules"))];
-  if(!cats.length){ el.innerHTML = '<div class="empty"><p>Aucun module. Ajoute une catégorie pour commencer.</p></div>'; return; }
+  const cats = [...new Set(fmCur.items.map(i=>i.cat))];
   el.innerHTML = cats.map(cat=>{
-    const its = fmCur.items.filter(i=>(i.cat||"Modules")===cat);
+    const its = fmCur.items.filter(i=>i.cat===cat);
     const ok = its.filter(i=>i.statut==="acquis").length;
-    const ce = JSON.stringify(cat).replace(/"/g,"&quot;");
     return `<div class="fm-cat">
-      <div class="fm-cat-h"><div class="fm-cat-t">${esc(cat)}</div><span class="fm-cat-n">${ok}/${its.length}</span>
-        <button class="btn btn-ghost btn-sm" onclick='fmAddItem(${ce})'>＋ Module</button></div>
-      <div class="fm-head"><div>Module</div><div>Statut</div><div>Vu le</div><div>Commentaire</div><div></div></div>
+      <div class="fm-cat-h"><div class="fm-cat-t">${esc(cat)}</div><span class="fm-cat-n">${ok}/${its.length} acquis</span></div>
+      <div class="fm-head"><div>Critère</div><div>Statut</div><div>Vu le</div><div>Commentaire</div></div>
       ${its.map(i=>`<div class="fm-row">
-        <div class="fm-lbl"><input class="fm-in" value="${esc(i.label||"")}" oninput="fmSet('${i.id}','label',this.value)"></div>
+        <div class="fm-lbl"><div class="fm-name">${esc(i.label)}</div>
+          <div class="fm-tags">${i.ev?`<span class="fm-tg">${i.max} pts</span>`:""}${i.elim?'<span class="fm-tg" style="color:#F08080;border-color:#F0808066;">⚠ éliminatoire</span>':""}${i.statut==="acquis"&&i.ev?'<span class="fm-tg" style="color:#52D98B;border-color:#52D98B66;">🎯 prêt pour l\'évaluation</span>':""}</div></div>
         <div class="fm-st">${Object.keys(FM_ST).map(k=>`<button type="button" class="${(i.statut||"a_voir")===k?"on":""}" style="--c:${FM_ST[k].c}" onclick="fmStatut('${i.id}','${k}')">${FM_ST[k].l}</button>`).join("")}</div>
         <input type="date" class="fm-in fm-d" value="${esc(i.date||"")}" onchange="fmSet('${i.id}','date',this.value)">
         <input class="fm-in fm-note" placeholder="Commentaire…" value="${esc(i.note||"")}" oninput="fmSet('${i.id}','note',this.value)">
-        <button class="fm-x" title="Retirer ce module" onclick="fmDelItem('${i.id}')">✕</button>
       </div>`).join("")}
     </div>`;
   }).join("");
@@ -5225,7 +5203,6 @@ function fmSet(id,k,v){
   const it = fmCur.items.find(i=>i.id===id); if(!it) return;
   it[k] = v; fmMark();
   if(k==="date") fmRenderSummary();
-  if(k==="label") fmRenderSummary();
 }
 function fmStatut(id,k){
   const it = fmCur.items.find(i=>i.id===id); if(!it) return;
@@ -5233,28 +5210,11 @@ function fmStatut(id,k){
   if(k==="a_voir") it.date = ""; else if(!it.date) it.date = todayISO();
   fmMark(); fmRenderGrid(); fmRenderSummary();
 }
-function fmAddItem(cat){
-  const l = prompt(`Nom du module à ajouter dans « ${cat} » :`); if(!l||!l.trim()) return;
-  fmCur.items.push({id:fmUid(),cat,label:l.trim(),statut:"a_voir",date:"",note:""});
-  fmMark(); fmRenderGrid(); fmRenderSummary();
-}
-function fmAddCat(){
-  const c = prompt("Nom de la nouvelle catégorie (ex. : Tir de précision) :"); if(!c||!c.trim()) return;
-  const l = prompt(`Premier module de « ${c.trim()} » :`); if(!l||!l.trim()) return;
-  fmCur.items.push({id:fmUid(),cat:c.trim(),label:l.trim(),statut:"a_voir",date:"",note:""});
-  fmMark(); fmRenderGrid(); fmRenderSummary();
-}
-function fmDelItem(id){
-  const it = fmCur.items.find(i=>i.id===id); if(!it) return;
-  if(!confirm(`Retirer le module « ${it.label} » de ce suivi ?`)) return;
-  fmCur.items = fmCur.items.filter(i=>i.id!==id);
-  fmMark(); fmRenderGrid(); fmRenderSummary();
-}
 async function fmSave(){
   if(!fmCur) return;
   const stt = fmStats(fmCur.items);
   const noms = new Set(fmCur.formateurs||[]); noms.add(identityLabel());
-  const body = {formation:(fmCur.formation||"").trim()||"Formation", items:fmCur.items, commentaire:(fmCur.commentaire||"").trim()||null,
+  const body = {formation:"Formation", items:fmCur.items, commentaire:(fmCur.commentaire||"").trim()||null,
     reste:(fmCur.reste||"").trim()||null, termine:!!fmCur.termine, progression:stt.pct, derniere_seance:stt.last||null,
     formateurs:[...noms], updated_at:new Date().toISOString()};
   try {
@@ -5264,30 +5224,32 @@ async function fmSave(){
     const i = fmRows.findIndex(x=>String(x.id)===String(fmCur.id));
     if(i>=0) fmRows[i] = JSON.parse(JSON.stringify(fmCur));
     fmMark(false); fmRenderSummary();
-    logActivity("formation_maj", `Suivi de formation de ${fmCur.agent_nom} mis à jour (${stt.pct}% acquis)`);
+    delete window._fmEvalCache;
+    logActivity("formation_maj", `Suivi de formation de ${fmCur.agent_nom} mis à jour (${stt.evPret}/${stt.evTotal} critères prêts à évaluer)`);
     toast("✓ Suivi enregistré");
   } catch(e) { toast("Erreur : "+e.message,"#E74C3C"); }
 }
 async function fmDelete(){
   if(!fmCur) return;
-  const saisie = prompt(`Cette action est IRRÉVERSIBLE. Pour supprimer le suivi de ${fmCur.agent_nom}, tapez SUPPRIMER en majuscules :`);
-  if(saisie !== "SUPPRIMER"){ if(saisie!==null) toast("Suppression annulée — texte incorrect.","#E74C3C"); return; }
+  const saisie = prompt(`Cette action est IRRÉVERSIBLE : le suivi de ${fmCur.agent_nom} sera effacé et recommencera à zéro. Tapez SUPPRIMER en majuscules pour confirmer :`);
+  if(saisie !== "SUPPRIMER"){ if(saisie!==null) toast("Annulé — texte incorrect.","#E74C3C"); return; }
   try {
     await sb(`formations_suivi?id=eq.${fmCur.id}`, {method:"DELETE"});
-    logActivity("formation_supprimee", `Suivi de formation de ${fmCur.agent_nom} supprimé`);
+    logActivity("formation_supprimee", `Suivi de formation de ${fmCur.agent_nom} réinitialisé`);
     fmRows = fmRows.filter(x=>String(x.id)!==String(fmCur.id));
-    toast("✓ Suivi supprimé");
+    delete window._fmEvalCache;
+    toast("✓ Suivi réinitialisé");
     fmShowHome(); fmRenderList();
   } catch(e) { toast("Erreur : "+e.message,"#E74C3C"); }
 }
 function fmCopy(){
   if(!fmCur) return;
   const stt = fmStats(fmCur.items);
-  const cats = [...new Set(fmCur.items.map(i=>i.cat||"Modules"))];
-  let t = `📚 ${fmCur.formation||"Formation"} — ${fmCur.agent_nom}\nProgression : ${stt.pct}% (${stt.st.acquis}/${stt.total} acquis)\n`;
+  const cats = [...new Set(fmCur.items.map(i=>i.cat))];
+  let t = `📚 Suivi de formation — ${fmCur.agent_nom}\nProgression : ${stt.pct}% (${stt.st.acquis}/${stt.total} acquis, ${stt.evPret}/${stt.evTotal} critères prêts à évaluer)\n`;
   cats.forEach(c=>{
     t += `\n${c}\n`;
-    fmCur.items.filter(i=>(i.cat||"Modules")===c).forEach(i=>{
+    fmCur.items.filter(i=>i.cat===c).forEach(i=>{
       const ic = {acquis:"✅",vu:"👁️",a_revoir:"🔁",a_voir:"⬜"}[i.statut||"a_voir"];
       t += `${ic} ${i.label}${i.date?` (${fmFr(i.date)})`:""}${i.note?` — ${i.note}`:""}\n`;
     });
@@ -5298,6 +5260,41 @@ function fmCopy(){
   if(navigator.clipboard) navigator.clipboard.writeText(t).then(done).catch(()=>{ prompt("Copie le récap :", t); });
   else prompt("Copie le récap :", t);
 }
+// ── Lien avec la page Évaluations : critères déjà acquis en formation ──
+async function fmEvalLoad(){
+  const nom = (document.getElementById("eval-agent")?.value||"").trim();
+  const key = nom.toLowerCase();
+  window._fmEvalCache = window._fmEvalCache || {};
+  if(!nom){ window._fmEvalCur = null; fmEvalDecorate(); return; }
+  if(!(key in window._fmEvalCache)){
+    try { const rows = await sb("formations_suivi?select=items&agent_nom=eq."+encodeURIComponent(nom)+"&order=updated_at.desc&limit=1"); window._fmEvalCache[key] = rows&&rows[0] ? rows[0].items : null; }
+    catch(e){ window._fmEvalCache[key] = null; }
+  }
+  window._fmEvalCur = window._fmEvalCache[key];
+  fmEvalDecorate();
+}
+function fmEvalDecorate(){
+  const host = document.getElementById("eval-grid"); if(!host) return;
+  host.querySelectorAll(".fm-evtag").forEach(e=>e.remove());
+  let ban = document.getElementById("eval-fm-banner");
+  if(!ban){ ban = document.createElement("div"); ban.id = "eval-fm-banner"; ban.className = "fm-evban"; host.parentNode.insertBefore(ban, host); }
+  const items = window._fmEvalCur;
+  const nom = (document.getElementById("eval-agent")?.value||"").trim();
+  if(!nom){ ban.style.display = "none"; return; }
+  ban.style.display = "";
+  if(!items){ ban.innerHTML = "🎓 Pas de suivi de formation pour cet agent."; return; }
+  const by = {}; items.forEach(i=>{ by[(i.label||"").toLowerCase()] = i; });
+  const crit = getEvalCriteres();
+  const pret = crit.filter(c=>by[c.nom.toLowerCase()]?.statut==="acquis").length;
+  ban.innerHTML = `🎓 <b>Formation :</b> ${pret}/${crit.length} critères acquis — ils sont prêts à être évalués.`;
+  host.querySelectorAll(".ev-name").forEach(n=>{
+    const it = by[(n.firstChild?.textContent||n.textContent||"").trim().toLowerCase()];
+    const ok = it && it.statut==="acquis";
+    const sp = document.createElement("span"); sp.className = "fm-evtag"+(ok?" ok":"");
+    sp.textContent = ok ? "🎓 acquis en formation" : (it && it.statut && it.statut!=="a_voir" ? "🎓 en cours de formation" : "🎓 pas encore acquis");
+    n.appendChild(sp);
+  });
+}
 
 async function loadEvaluations() {
   const dateEl = document.getElementById("eval-date");
@@ -5305,6 +5302,7 @@ async function loadEvaluations() {
   const dl = document.getElementById("eval-agents-list");
   if(dl) dl.innerHTML = agents.map(a=>`<option value="${esc(a)}">`).join("");
   renderEvalTable();
+  fmEvalLoad();
   try {
     const rows = await sb("evaluations?select=*&order=created_at.desc&limit=50");
     renderEvalHistory(rows||[]);
