@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta name="bf-build" content="20261216184424">
+<meta name="bf-build" content="20261216211334">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BlueForce Security — Espace interne</title>
@@ -3075,7 +3075,8 @@ html.ev-pride body::before{height:5px;background-size:200% 100%;animation:pr-shi
                 <label>Rôle</label>
                 <select id="ac-new-role">
                   <option value="agent">Agent</option>
-                  <option value="responsable">Responsable</option>
+                  <option value="responsable:operationnel">Responsable opérationnel</option>
+                  <option value="responsable:administratif">Responsable administratif</option>
                   <option value="pdg">PDG</option>
                 </select>
               </div>
@@ -4412,7 +4413,7 @@ function accountRoleLabel(c) {
   if(c.adjoint && (c.role==="pdg"||c.role==="responsable")) return "PDG Adjoint";
     if(c.role==="agent" && c.formateur) return "Formateur";
   if(c.role==="agent") return c.classe1 ? "Agent de 1ère classe" : "Agent de 2nd classe";
-  if(c.role==="responsable") return "Responsable";
+  if(c.role==="responsable") return c.poste==="operationnel" ? "Responsable opérationnel" : c.poste==="administratif" ? "Responsable administratif" : "Responsable";
   if(c.role==="pdg") return "PDG";
   return c.role||"—";
 }
@@ -4495,6 +4496,7 @@ function specialRoleLabel() {
   if(role==="pdg" && currentCompte && currentCompte.adjoint) return "PDG Adjoint";
   if(role==="agent" && currentCompte && currentCompte.formateur) return "Formateur";
   if(role==="agent") return (currentCompte && currentCompte.classe1) ? "Agent de 1ère classe" : "Agent de 2nd classe";
+  if(role==="responsable") return accountRoleLabel(currentCompte);
   return ROLE_LABELS[role]||role;
 }
 function isComiteDirection() {
@@ -5070,8 +5072,9 @@ function fmProgBar(stt){
   return `<div class="fm-prog">${["acquis","vu","a_revoir"].map(k=>`<i style="width:${stt.st[k]/t*100}%;background:${FM_ST[k].c}"></i>`).join("")}</div>`;
 }
 function fmNoms(){
-  const noms = (agents||[]).filter(n=>!TEST_ACCOUNT_NAMES.includes(n));
-  fmRows.forEach(r=>{ if(!noms.some(n=>n.toLowerCase()===(r.agent_nom||"").toLowerCase())) noms.push(r.agent_nom); });
+  const dep = (window._bfAcc && window._bfAcc.departed) || new Set();
+  const noms = (agents||[]).filter(n=>!TEST_ACCOUNT_NAMES.includes(n) && !dep.has(evtNormName(n)));
+  fmRows.forEach(r=>{ if(!dep.has(evtNormName(r.agent_nom)) && !noms.some(n=>evtNormName(n)===evtNormName(r.agent_nom))) noms.push(r.agent_nom); });
   return noms.sort((a,b)=>a.localeCompare(b,"fr",{sensitivity:"base"}));
 }
 function fmRowOf(nom){ return fmRows.find(r=>(r.agent_nom||"").toLowerCase()===(nom||"").toLowerCase()); }
@@ -5079,6 +5082,7 @@ async function loadFormations(){
   const list = document.getElementById("fm-list");
   if(!fmAllowed()){ list.innerHTML = '<div class="empty"><p>Cette page est réservée aux formateurs et aux grades supérieurs.</p></div>'; return; }
   if(!fmCur) fmShowHome();
+  try { await refreshGradeMap(); } catch(_) {}
   try {
     fmRows = (await sb("formations_suivi?select=*&order=updated_at.desc&limit=500")) || [];
     if(!fmCur) fmRenderList();
@@ -10188,7 +10192,8 @@ async function loadAll() {
     patrols      = p.map(x=>({...x, patrol_id:(x.patrol_id||"").replace(new RegExp("^"+myService()+"-"),"")}));
     absences     = a;
     candidatures = c;
-    agents       = ag.map(x=>x.nom).sort((x,y)=>x.localeCompare(y,"fr",{sensitivity:"base"}));
+    window._agentsManual = ag.map(x=>x.nom); agents = bfMergeAgents(window._agentsManual);
+    if(role && role!=="candidat") refreshGradeMap();
     incidentDocs = inc;
     evalsForNotif = ev;
     allNotesService = ns;
@@ -10221,9 +10226,40 @@ function fmtUpd(ts){ if(!ts) return "—"; const d=new Date(ts); return d.toLoca
 
 
 window._gradeByName = window._gradeByName || {}; window._gradeMapAt = 0;
-async function refreshGradeMap() {
-  if(Date.now()-window._gradeMapAt < 120000) return;
+function bfMergeAgents(manual){
+  const acc = window._bfAcc;
+  const base = (manual||[]).slice();
+  if(!acc) return base.sort((a,b)=>a.localeCompare(b,"fr",{sensitivity:"base"}));
+  const out = new Map();
+  base.forEach(n=>{ const k = evtNormName(n); if(acc.departed.has(k) && !acc.active.has(k)) return; out.set(k,n); });
+  acc.active.forEach((n,k)=>{ if(!out.has(k)) out.set(k,n); });
+  return [...out.values()].sort((a,b)=>a.localeCompare(b,"fr",{sensitivity:"base"}));
+}
+function bfBuildAcc(gr, pe){
+  const byId = {}; (pe||[]).forEach(p=>{ byId[String(p.id)] = p; });
+  const active = new Map(), dep = new Set();
+  (gr||[]).filter(g=>g.service===myService()).forEach(g=>{
+    const p = byId[String(g.compte_id)]; if(!p) return;
+    const n = `${p.prenom||""} ${p.nom||""}`.trim();
+    if(!n || TEST_ACCOUNT_NAMES.includes(n)) return;
+    const st = g.statut_effectif || "En service", k = evtNormName(n);
+    if(st==="Démission" || st==="Licencié") dep.add(k); else active.set(k,n);
+  });
+  dep.forEach(k=>{ if(active.has(k)) dep.delete(k); });
+  window._bfAcc = {active, departed:dep};
+  const na = bfMergeAgents(window._agentsManual || agents);
+  if(JSON.stringify(na) !== JSON.stringify(agents)) {
+    agents = na;
+    if(document.querySelector("#page-patrouilles.active")) renderPatrols(); else renderAgentChips();
+  }
+}
+function refreshGradeMap(force) {
+  if(!force && Date.now()-window._gradeMapAt < 120000) return window._gradeMapP || Promise.resolve();
   window._gradeMapAt = Date.now();
+  window._gradeMapP = _refreshGradeMapRaw();
+  return window._gradeMapP;
+}
+async function _refreshGradeMapRaw() {
   try {
     const [gr, pe] = await Promise.all([ sb("agents_grades?select=*"), sb("agents_comptes_v?select=id,prenom,nom") ]);
     const byId = {}; (pe||[]).forEach(p=>byId[p.id]=p);
@@ -10231,6 +10267,7 @@ async function refreshGradeMap() {
     (gr||[]).forEach(g=>{ const p=byId[g.compte_id]; if(!p) return; const k=((p.prenom||"")+" "+(p.nom||"")).trim().toLowerCase(); if(!m[k] || g.service===myService()) m[k]=g; });
     const changed = JSON.stringify(Object.keys(m).map(k=>k+badgeKey(m[k]))) !== JSON.stringify(Object.keys(window._gradeByName).map(k=>k+badgeKey(window._gradeByName[k])));
     window._gradeByName = m;
+    bfBuildAcc(gr, pe);
     if(changed && document.getElementById("patrol-table-wrap") && document.querySelector("#page-patrouilles.active")) renderPatrols();
   } catch(e) { window._gradeMapAt = 0; }
 }
@@ -10335,7 +10372,7 @@ function renderAgentChips() {
   agents.forEach(name=>{
     const initials=name.split(" ").map(w=>w[0]).join("").toUpperCase().slice(0,2);
     const chip=document.createElement("div"); chip.className="agent-chip";
-    const delBtn = canManage ? `<button class="agent-chip-del" onclick="removeAgent('${esc(name).replace(/'/g,"\\'")}')">×</button>` : "";
+    const delBtn = (canManage && !(window._bfAcc && window._bfAcc.active.has(evtNormName(name)))) ? `<button class="agent-chip-del" onclick="removeAgent('${esc(name).replace(/'/g,"\\'")}')">×</button>` : "";
     chip.innerHTML=`<div class="agent-chip-av">${initials}</div><span>${esc(name)}</span>${delBtn}`;
     wrap.appendChild(chip);
   });
@@ -11958,6 +11995,7 @@ async function creerEvenement() {
     const presencesPayload = (comptes||[])
       .filter(c=>idsDuService.has(String(c.id)))
       .filter(c=>!TEST_ACCOUNT_NAMES.includes(`${c.prenom||""} ${c.nom||""}`.trim()))
+      .filter(c=>!(window._bfAcc && window._bfAcc.departed.has(evtNormName(`${c.prenom||""} ${c.nom||""}`))))
       .map(c=>({
         evenement_id: evtId, agent_nom: `${c.prenom||""} ${c.nom||""}`.trim(), statut:"Non répondu"
       }));
@@ -12035,7 +12073,7 @@ async function renderEvenementDetail(evtId) {
       sb(`evenements?id=eq.${evtId}&select=*`),
     ]);
     if(evtRows && evtRows[0]) { const fixed = await evtEnsurePresences([evtRows[0]], rows||[]); if(fixed && fixed.length>(rows||[]).length) { const r2 = await sb(`evenement_presences?evenement_id=eq.${evtId}&select=*&order=agent_nom`); if(r2) rows.splice(0, rows.length, ...r2); } }
-    { const dd = evtDedupe(rows||[]); if(dd.extra.length) { rows.splice(0, rows.length, ...dd.rows); evtPurgeDoublons(dd.extra); } }
+    { const dd = evtDedupe(rows||[], {[evtId]: evtRows && evtRows[0] && evtRows[0].date_evenement}); if(dd.extra.length) { rows.splice(0, rows.length, ...dd.rows); evtPurgeDoublons(dd.extra); } }
     const heuresDefaut = (evtRows && evtRows[0] && evtRows[0].heures_defaut) || "";
     let html = `<div style="display:flex;align-items:center;gap:8px;padding:10px 0 14px;flex-wrap:wrap;">
       <label style="font-size:11px;color:var(--text2);">Heures de présence (pour tous ceux marqués « Présent ») :</label>
@@ -13369,7 +13407,7 @@ function calToday() { const n = new Date(); calMonth = {y:n.getFullYear(), m:n.g
 
 
 function evtNormName(n){ return String(n||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\s+/g," ").trim().toLowerCase(); }
-function evtDedupe(rows) {
+function evtDedupe(rows, evDates) {
   // garde UNE ligne par (évènement, personne) : celle qui a une réponse en priorité
   const best = new Map(), extra = [];
   const score = p => (p.inscription ? 4 : 0) + (p.statut && p.statut!=="Non répondu" ? 2 : 0);
@@ -13380,6 +13418,15 @@ function evtDedupe(rows) {
     else if(score(p) > score(cur)) { extra.push(cur); best.set(k,p); }
     else extra.push(p);
   });
+  const dep = window._bfAcc && window._bfAcc.departed;
+  if(dep && dep.size) {
+    const today = calTodayStr(), keep = [];
+    best.forEach(p=>{
+      const d = evDates ? evDates[p.evenement_id] : undefined;
+      if(d!==undefined && d>=today && dep.has(evtNormName(p.agent_nom))) extra.push(p); else keep.push(p);
+    });
+    return {rows:keep, extra};
+  }
   return {rows:[...best.values()], extra};
 }
 async function evtPurgeDoublons(extra) {
@@ -13393,6 +13440,7 @@ async function evtPurgeDoublons(extra) {
 async function evtEnsurePresences(events, presences) {
   // Crée les lignes de présence manquantes (personnes recrutées après la création de l'évènement).
   try {
+    try { await refreshGradeMap(); } catch(_) {}
     const today = calTodayStr();
     const evs = (events||[]).filter(e=>e.date_evenement>=today);
     if(!evs.length) return presences;
@@ -13407,7 +13455,7 @@ async function evtEnsurePresences(events, presences) {
       const ids = new Set((grades||[]).map(g=>String(g.compte_id)));
       names = (comptes||[]).filter(c=>ids.has(String(c.id)))
         .map(c=>`${c.prenom||""} ${c.nom||""}`.trim())
-        .filter(n=>n && !TEST_ACCOUNT_NAMES.includes(n));
+        .filter(n=>n && !TEST_ACCOUNT_NAMES.includes(n) && !(window._bfAcc && window._bfAcc.departed.has(evtNormName(n))));
     } else { const me = calMyName(); if(me) names = [me]; }
     let fresh = presences||[];
     try { fresh = await sb(`evenement_presences?select=id,evenement_id,agent_nom,statut,inscription&evenement_id=in.(${evs.map(e=>e.id).join(",")})`) || fresh; } catch(_) {}
@@ -13444,7 +13492,7 @@ async function renderCalendrier() {
       }
     }
     if(ids.length && !calNoInscription) calPresences = await evtEnsurePresences(calEvents, calPresences);
-    { const dd = evtDedupe(calPresences); calPresences = dd.rows; evtPurgeDoublons(dd.extra); }
+    { const dd = evtDedupe(calPresences, Object.fromEntries((calEvents||[]).map(e=>[e.id,e.date_evenement]))); calPresences = dd.rows; evtPurgeDoublons(dd.extra); }
   } catch(e) { el.innerHTML = '<div class="empty"><p>Erreur de chargement du calendrier.</p></div>'; return; }
 
   const me = calMyName(), today = calTodayStr();
@@ -14163,7 +14211,9 @@ function renderHierarchie(grades) {
   const roleSelect = (g) => `
     <select onchange="changerRoleHierarchie('${g.id}', this.value, '${esc((g.prenom||"")+" "+(g.nom||""))}')" class="hier-role-select">
       <option value="agent" ${g.role==="agent"?"selected":""}>Agent</option>
-      <option value="responsable" ${g.role==="responsable"?"selected":""}>Responsable</option>
+      ${(g.role==="responsable" && !g.poste) ? '<option value="responsable:" selected>Responsable (poste à choisir)</option>' : ""}
+      <option value="responsable:operationnel" ${g.role==="responsable"&&g.poste==="operationnel"?"selected":""}>Responsable opérationnel</option>
+      <option value="responsable:administratif" ${g.role==="responsable"&&g.poste==="administratif"?"selected":""}>Responsable administratif</option>
       <option value="pdg" ${g.role==="pdg"?"selected":""}>PDG</option>
     </select>`;
 
@@ -14235,17 +14285,19 @@ async function patchGradeAvecDate(gradeId, payload, datee) {
 }
 async function changerRoleHierarchie(gradeId, newRole, nomComplet) {
   try {
-    const payload = {role:newRole};
+    let poste = null;
+    if(String(newRole).startsWith("responsable:")) { poste = newRole.split(":")[1] || null; newRole = "responsable"; }
+    const payload = {role:newRole, poste: newRole==="responsable" ? poste : null};
     if(newRole!=="responsable") payload.general = false;
     if(newRole!=="pdg") payload.adjoint = false;
     // date du passage au nouveau grade (si la colonne n'existe pas encore, le rôle est quand même changé)
     try { await sb(`agents_grades?id=eq.${gradeId}`,{method:"PATCH",body:JSON.stringify({...payload, grade_depuis:calTodayStr()})}); }
     catch(e) { await sb(`agents_grades?id=eq.${gradeId}`,{method:"PATCH",body:JSON.stringify(payload)}); }
-    logActivity("hierarchie_role", `${nomComplet.trim()} est passé au rôle : ${HIER_LABELS[newRole]||newRole}`);
+    logActivity("hierarchie_role", `${nomComplet.trim()} est passé au rôle : ${newRole==="responsable" ? accountRoleLabel({role:newRole,poste}) : (HIER_LABELS[newRole]||newRole)}`);
     toast("✓ Rôle mis à jour pour "+nomComplet.trim());
     await loadComptes();
     loadHierarchie();
-  } catch(e) { toast("Erreur : "+e.message,"#E74C3C"); }
+  } catch(e) { toast(/poste/i.test(e.message) ? "La colonne « poste » n'existe pas encore : exécute ajout_postes_responsables.sql dans Supabase." : "Erreur : "+e.message,"#E74C3C"); loadHierarchie(); }
 }
 async function toggleResponsableGeneral(gradeId, checked, nomComplet) {
   try {
@@ -14442,7 +14494,7 @@ function renderGradesList(p) {
 
 async function ajouterGrade() {
   const service = document.getElementById("ac-new-service").value;
-  const role_g = document.getElementById("ac-new-role").value;
+  const _rv = document.getElementById("ac-new-role").value; const role_g = _rv.split(":")[0]; const poste_g = _rv.split(":")[1] || null;
   let personneId = currentPersonneId;
 
   if(!personneId) {
@@ -14468,9 +14520,9 @@ async function ajouterGrade() {
   try {
     await fetch(SB_URL+"/rest/v1/agents_grades", {
       method:"POST", headers:{...H,"Prefer":"return=minimal"}, mode:"cors",
-      body:JSON.stringify({compte_id:personneId, service, role:role_g, statut_effectif:"Hors Service"})
-    });
-    logActivity("grade_ajoute", `${p?`${p.prenom} ${p.nom} — `:""}Grade ${accountRoleLabel({role:role_g,service})} ajouté (${svcLabel(service)})`);
+      body:JSON.stringify({compte_id:personneId, service, role:role_g, statut_effectif:"Hors Service", ...(poste_g?{poste:poste_g}:{})})
+    }).then(async r=>{ if(!r.ok){ const t = await r.text(); throw new Error(/poste/i.test(t) ? "Colonne « poste » manquante : exécute ajout_postes_responsables.sql dans Supabase." : t.slice(0,150)); } });
+    logActivity("grade_ajoute", `${p?`${p.prenom} ${p.nom} — `:""}Grade ${accountRoleLabel({role:role_g,service,poste:poste_g})} ajouté (${svcLabel(service)})`);
     toast("✓ Grade ajouté");
     await loadComptes();
     openPersonne(personneId);
