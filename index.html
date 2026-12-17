@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta name="bf-build" content="20261216230329">
+<meta name="bf-build" content="20261217172439">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BlueForce Security — Espace interne</title>
@@ -14216,7 +14216,7 @@ function renderHierarchie(grades) {
   const el = document.getElementById("hierarchie-list");
   if(!el) return;
   const canManage = (role==="pdg"||role==="admin");
-  const visibles = grades.filter(g=>!TEST_ACCOUNT_NAMES.includes(`${g.prenom||""} ${g.nom||""}`.trim()));
+  const visibles = grades.filter(g=>!TEST_ACCOUNT_NAMES.includes(`${g.prenom||""} ${g.nom||""}`.trim()) && g.statut_effectif!=="Démission" && g.statut_effectif!=="Licencié");
   if(!visibles.length) { el.innerHTML = '<div class="empty"><p>Aucun grade attribué pour le moment.</p></div>'; return; }
 
   const roleSelect = (g) => `
