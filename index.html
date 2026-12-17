@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta name="bf-build" content="20261217173943">
+<meta name="bf-build" content="20261217175226">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BlueForce Security — Espace interne</title>
@@ -11291,6 +11291,25 @@ function renderCandidatures() {
   }).join("");
 }
 
+async function evtRenamePresences(ancien, nouveau) {
+  // Renomme les présences aux événements SANS créer de doublon si une ligne au nouveau nom existe déjà
+  try {
+    const old = await sb(`evenement_presences?agent_nom=eq.${encodeURIComponent(ancien)}&select=*`);
+    if(!old || !old.length) return;
+    const nw = (await sb(`evenement_presences?agent_nom=eq.${encodeURIComponent(nouveau)}&select=*`)) || [];
+    const byEv = {}; nw.forEach(r=>{ byEv[r.evenement_id] = r; });
+    for(const o of old) {
+      const x = byEv[o.evenement_id];
+      if(!x) { try { await sb(`evenement_presences?id=eq.${o.id}`,{method:"PATCH",body:JSON.stringify({agent_nom:nouveau})}); } catch(_) {} continue; }
+      const patch = {};
+      if(o.statut && o.statut!=="Non répondu" && (!x.statut || x.statut==="Non répondu")) patch.statut = o.statut;
+      if(o.inscription && !x.inscription) patch.inscription = o.inscription;
+      if(o.heures!=null && x.heures==null) patch.heures = o.heures;
+      if(Object.keys(patch).length) { try { await sb(`evenement_presences?id=eq.${x.id}`,{method:"PATCH",body:JSON.stringify(patch)}); } catch(_) {} }
+      try { await sb(`evenement_presences?id=eq.${o.id}`,{method:"DELETE"}); } catch(_) {}
+    }
+  } catch(e) { console.warn("evtRenamePresences:", e.message); }
+}
 async function corrigerIdentiteCompte(compteId) {
   if(role!=="admin") { toast("Réservé à l'administrateur.","#E74C3C"); return; }
   const c = (effectifsComptesCache||[]).find(x=>String(x.compte_id)===String(compteId));
@@ -11309,9 +11328,11 @@ async function corrigerIdentiteCompte(compteId) {
   } catch(e) { toast("Erreur : "+e.message,"#E74C3C"); return; }
   // L'historique est rattaché au nom : on le met à jour partout où c'est possible
   let ok=0;
-  for(const t of ["services_logs","evaluations","formations_suivi","evenement_presences","ajustements_heures","fiches_paie","absences","documents","alertes","dossier_notes","cartes_pro"]) {
+  for(const t of ["services_logs","evaluations","formations_suivi","ajustements_heures","fiches_paie","absences","documents","alertes","dossier_notes","cartes_pro"]) {
     try { await sb(`${t}?agent_nom=eq.${encodeURIComponent(ancien)}`,{method:"PATCH",body:JSON.stringify({agent_nom:nouveau})}); ok++; } catch(_) {}
   }
+  await evtRenamePresences(ancien, nouveau);
+  try { await sb(`agents_liste?nom=eq.${encodeURIComponent(ancien)}`,{method:"PATCH",body:JSON.stringify({nom:nouveau})}); } catch(_) {}
   try { await sb(`candidatures?prenom=eq.${encodeURIComponent(c.prenom||"")}&nom=eq.${encodeURIComponent(c.nom||"")}`,{method:"PATCH",body:JSON.stringify({prenom:p, nom:n})}); } catch(_) {}
   logActivity("identite_corrigee", `Identité corrigée : ${ancien} → ${nouveau}`);
   toast("✓ Identité corrigée : "+nouveau);
@@ -13448,12 +13469,14 @@ function evtDedupe(rows, evDates) {
     else if(score(p) > score(cur)) { extra.push(cur); best.set(k,p); }
     else extra.push(p);
   });
-  const dep = window._bfAcc && window._bfAcc.departed;
-  if(dep && dep.size) {
+  const acc = window._bfAcc;
+  if(acc && (acc.departed.size || acc.active.size)) {
     const today = calTodayStr(), keep = [];
+    const exempt = new Set([evtNormName(identityLabel()), ...Object.values(ROLE_LABELS).map(evtNormName)]);
+    const gone = k => acc.departed.has(k) || (acc.active.size>0 && !acc.active.has(k) && !exempt.has(k));
     best.forEach(p=>{
       const d = evDates ? evDates[p.evenement_id] : undefined;
-      if(d!==undefined && d>=today && dep.has(evtNormName(p.agent_nom))) extra.push(p); else keep.push(p);
+      if(d!==undefined && d>=today && gone(evtNormName(p.agent_nom))) extra.push(p); else keep.push(p);
     });
     return {rows:keep, extra};
   }
