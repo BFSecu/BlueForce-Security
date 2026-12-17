@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta name="bf-build" content="20261217172439">
+<meta name="bf-build" content="20261217173943">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BlueForce Security — Espace interne</title>
@@ -10243,7 +10243,8 @@ function bfMergeAgents(manual){
   if(!acc) return base.sort((a,b)=>a.localeCompare(b,"fr",{sensitivity:"base"}));
   const out = new Map();
   base.forEach(n=>{ const k = evtNormName(n); if(acc.departed.has(k) && !acc.active.has(k)) return; out.set(k,n); });
-  acc.active.forEach((n,k)=>{ if(!out.has(k)) out.set(k,n); });
+  const excl = window._agentsExcl || new Set();
+  acc.active.forEach((n,k)=>{ if(!out.has(k) && !excl.has(k)) out.set(k,n); });
   return [...out.values()].sort((a,b)=>a.localeCompare(b,"fr",{sensitivity:"base"}));
 }
 function bfBuildAcc(gr, pe){
@@ -10278,6 +10279,7 @@ async function _refreshGradeMapRaw() {
     (gr||[]).forEach(g=>{ const p=byId[g.compte_id]; if(!p) return; const k=((p.prenom||"")+" "+(p.nom||"")).trim().toLowerCase(); if(!m[k] || g.service===myService()) m[k]=g; });
     const changed = JSON.stringify(Object.keys(m).map(k=>k+badgeKey(m[k]))) !== JSON.stringify(Object.keys(window._gradeByName).map(k=>k+badgeKey(window._gradeByName[k])));
     window._gradeByName = m;
+    try { const ex = await sb("site_config?select=valeur&cle=eq.agents_exclus&limit=1"); const arr = (ex && ex[0] && ex[0].valeur) ? JSON.parse(ex[0].valeur) : []; window._agentsExcl = new Set(arr.map(evtNormName)); } catch(_) {}
     bfBuildAcc(gr, pe);
     if(changed && document.getElementById("patrol-table-wrap") && document.querySelector("#page-patrouilles.active")) renderPatrols();
   } catch(e) { window._gradeMapAt = 0; }
@@ -10383,7 +10385,7 @@ function renderAgentChips() {
   agents.forEach(name=>{
     const initials=name.split(" ").map(w=>w[0]).join("").toUpperCase().slice(0,2);
     const chip=document.createElement("div"); chip.className="agent-chip";
-    const delBtn = (canManage && !(window._bfAcc && window._bfAcc.active.has(evtNormName(name)))) ? `<button class="agent-chip-del" onclick="removeAgent('${esc(name).replace(/'/g,"\\'")}')">×</button>` : "";
+    const delBtn = canManage ? `<button class="agent-chip-del" onclick="removeAgent('${esc(name).replace(/'/g,"\\'")}')">×</button>` : "";
     chip.innerHTML=`<div class="agent-chip-av">${initials}</div><span>${esc(name)}</span>${delBtn}`;
     wrap.appendChild(chip);
   });
@@ -10400,7 +10402,8 @@ async function addAgent() {
     });
     if(!r.ok) { const t=await r.text(); throw new Error(t); }
     inp.value="";
-    agents.push(name);
+    agents.push(name); (window._agentsManual=window._agentsManual||[]).push(name);
+    if(window._agentsExcl && window._agentsExcl.has(evtNormName(name))) bfSetExcl(name,false).catch(()=>{});
     agents.sort((a,b)=>a.localeCompare(b,"fr",{sensitivity:"base"}));
     renderPatrols();
     toast(agentLabel()+" ajouté : "+name);
@@ -10409,10 +10412,26 @@ async function addAgent() {
     toast("Erreur : "+e.message.slice(0,120),"#E74C3C");
   }
 }
+async function bfSetExcl(name, on) {
+  // Liste des agents (avec compte) retirés à la main du menu des patrouilles — partagée entre appareils
+  const ex = await sb("site_config?select=id,valeur&cle=eq.agents_exclus&limit=1");
+  let arr = []; try { arr = (ex && ex[0] && ex[0].valeur) ? JSON.parse(ex[0].valeur) : []; } catch(_) {}
+  const k = evtNormName(name);
+  arr = arr.filter(n=>evtNormName(n)!==k);
+  if(on) arr.push(name);
+  const valeur = JSON.stringify(arr);
+  if(ex && ex.length) await sb(`site_config?id=eq.${ex[0].id}`, {method:"PATCH", body:JSON.stringify({valeur})});
+  else await sb("site_config", {method:"POST", body:JSON.stringify({cle:"agents_exclus", valeur})});
+  window._agentsExcl = new Set(arr.map(evtNormName));
+}
 async function removeAgent(name) {
   try {
     await sb(`agents_liste?nom=eq.${encodeURIComponent(name)}`, {method:"DELETE"});
-    agents = agents.filter(a=>a!==name);
+    window._agentsManual = (window._agentsManual||[]).filter(a=>a!==name);
+    if(window._bfAcc && window._bfAcc.active.has(evtNormName(name))) {
+      try { await bfSetExcl(name, true); } catch(e) { console.warn("exclusion:", e.message); toast("Retiré ici, mais la suppression n'a pas pu être mémorisée pour les autres appareils.","#E67E22"); }
+    }
+    agents = bfMergeAgents(window._agentsManual);
     renderPatrols();
   } catch(e) {
     console.error("removeAgent error:", e);
