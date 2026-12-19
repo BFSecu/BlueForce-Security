@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta name="bf-build" content="20261217175226">
+<meta name="bf-build" content="20261219151619">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BlueForce Security — Espace interne</title>
@@ -3502,6 +3502,7 @@ html.ev-pride body::before{height:5px;background-size:200% 100%;animation:pr-shi
         <div class="field"><label>Heure de fin</label><input id="cal-new-fin" type="time"></div>
       </div>
       <div class="field"><label>Heures créditées aux présents (optionnel)</label><input id="cal-new-heures" type="number" min="0" step="0.5" placeholder="Ex : 2"></div>
+      <div class="field"><label>Nombre d'agents nécessaires (optionnel)</label><input id="cal-new-requis" type="number" min="1" step="1" placeholder="Ex : 5"></div>
       <button class="btn btn-success btn-full" style="margin-top:10px;" onclick="calCreate()">✓ Créer l'évènement</button>
       <button class="btn btn-ghost btn-full" style="margin-top:8px;" onclick="closeCalCreate()">Annuler</button>
     </div>
@@ -12029,7 +12030,12 @@ async function creerEvenement() {
     const base = {nom, date_evenement:date, heures_defaut:heuresDefaut, created_by:identityLabel(), service:svc};
     const post = body => fetch(SB_URL+"/rest/v1/evenements", {method:"POST", headers:{...H,"Prefer":"return=representation"}, mode:"cors", body:JSON.stringify(body)});
     let horaireSaved = !!(hDeb||hFin);
-    let r = await post(horaireSaved ? {...base, heure_debut:hDeb, heure_fin:hFin} : base);
+    const requis = window._evtRequis || null; window._evtRequis = null;
+    let r = await post({...base, ...(requis?{agents_requis:requis}:{}), ...(horaireSaved?{heure_debut:hDeb, heure_fin:hFin}:{})});
+    if(!r.ok && requis) {
+      r = await post(horaireSaved ? {...base, heure_debut:hDeb, heure_fin:hFin} : base);
+      if(r.ok) toast("Évènement créé, mais le nombre d'agents n'a pas pu être enregistré : exécute ajout_agents_requis.sql dans Supabase.","#E67E22");
+    }
     if(!r.ok && horaireSaved) {
       // colonnes d'horaire pas encore créées (SQL non exécuté) : l'évènement est créé quand même
       horaireSaved = false;
@@ -13475,8 +13481,10 @@ function evtDedupe(rows, evDates) {
     const exempt = new Set([evtNormName(identityLabel()), ...Object.values(ROLE_LABELS).map(evtNormName)]);
     const gone = k => acc.departed.has(k) || (acc.active.size>0 && !acc.active.has(k) && !exempt.has(k));
     best.forEach(p=>{
-      const d = evDates ? evDates[p.evenement_id] : undefined;
-      if(d!==undefined && d>=today && gone(evtNormName(p.agent_nom))) extra.push(p); else keep.push(p);
+      const d = evDates ? evDates[p.evenement_id] : undefined, up = (d!==undefined && d>=today), k = evtNormName(p.agent_nom);
+      if(up && acc.departed.has(k)) extra.push(p);                                                   // agent parti : supprimé
+      else if(up && acc.active.size>=3 && !acc.active.has(k) && !exempt.has(k)) { /* nom inconnu : masqué, jamais supprimé */ }
+      else keep.push(p);
     });
     return {rows:keep, extra};
   }
@@ -13578,7 +13586,7 @@ async function renderCalendrier() {
   const _evs = calEvents.slice().sort((p,q)=>String(p.date_evenement+(p.heure_debut||"")).localeCompare(String(q.date_evenement+(q.heure_debut||""))));
   if(!_evs.length) html += `<div class="cal-ag-empty">Aucun évènement ce mois-ci.</div>`;
   _evs.forEach(e=>{ const dd=new Date(e.date_evenement+"T12:00:00"); const mine = calPresences.some(p=>String(p.evenement_id)===String(e.id) && p.agent_nom===me && p.inscription==="Inscrit");
-    html += `<div class="cal-ag${e.date_evenement<today?" past":""}${mine?" mine":""}" onclick="calOpenEvent('${e.id}')"><div class="cal-ag-d"><b>${dd.getDate()}</b><span>${dd.toLocaleDateString("fr-FR",{weekday:"short"})}</span></div><div class="cal-ag-i"><div class="cal-ag-n">${mine?"✅ ":""}${esc(e.nom)}</div><div class="cal-ag-t">${esc(evtPlage(e)||"Toute la journée")}</div></div></div>`; });
+    html += `<div class="cal-ag${e.date_evenement<today?" past":""}${mine?" mine":""}" onclick="calOpenEvent('${e.id}')"><div class="cal-ag-d"><b>${dd.getDate()}</b><span>${dd.toLocaleDateString("fr-FR",{weekday:"short"})}</span></div><div class="cal-ag-i"><div class="cal-ag-n">${mine?"✅ ":""}${esc(e.nom)}</div><div class="cal-ag-t">${esc(evtPlage(e)||"Toute la journée")}${e.agents_requis?` · 👥 ${calPresences.filter(p=>String(p.evenement_id)===String(e.id)&&p.inscription==="Inscrit").length}/${e.agents_requis}`:""}</div></div></div>`; });
   html += `</div></div>`;
   el.innerHTML = html;
   if(window._calOpenAfter) { const id = window._calOpenAfter; window._calOpenAfter = null; calOpenEvent(id); }
@@ -13592,6 +13600,8 @@ function calOpenEvent(id) {
   const indispos = pres.filter(p=>p.inscription==="Indisponible").length;
   const mine = pres.find(p=>p.agent_nom===me);
   const sansReponse = pres.filter(p=>!p.inscription).map(p=>p.agent_nom);
+  const absents = pres.filter(p=>p.inscription==="Indisponible").map(p=>p.agent_nom);
+  const lst = (ic,lab,arr,col) => arr.length ? `<div style="font-size:12px;line-height:1.7;margin-top:6px;"><span style="color:${col};font-weight:700;">${ic} ${lab} :</span> ${arr.map(n=>esc(n)).join(" · ")}</div>` : "";
   const isLeader = (role==="responsable"||role==="pdg"||role==="admin");
   const dateLong = new Date(e.date_evenement+"T12:00:00").toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
   let rsvp = "";
@@ -13612,12 +13622,13 @@ function calOpenEvent(id) {
     <div style="font-size:12.5px;color:var(--text2);margin-bottom:4px;">📅 ${esc(dateLong)}</div>
     ${evtPlage(e)?`<div style="font-size:14px;font-weight:800;color:#fff;margin-bottom:6px;">🕐 ${esc(evtPlage(e))}</div>`:`<div style="font-size:11.5px;color:var(--text3);margin-bottom:6px;">🕐 Horaire non précisé</div>`}
     ${e.heures_defaut?`<div style="font-size:12px;color:var(--text2);margin-bottom:4px;">⏱ ${e.heures_defaut} h créditées aux présents</div>`:""}
+    ${e.agents_requis?`<div style="font-size:12.5px;color:var(--text2);margin-bottom:4px;">👥 ${e.agents_requis} agent${e.agents_requis>1?"s":""} nécessaire${e.agents_requis>1?"s":""} — <b style="color:${inscrits.length>=e.agents_requis?"#52D98B":"#F0A840"}">${inscrits.length}/${e.agents_requis} inscrit${inscrits.length>1?"s":""}</b>${inscrits.length>=e.agents_requis?" ✔ complet":(future?` · il en manque ${e.agents_requis-inscrits.length}`:"")}</div>`:""}
     ${e.created_by?`<div style="font-size:11px;color:var(--text3);margin-bottom:12px;">Créé par ${esc(e.created_by)}</div>`:`<div style="margin-bottom:12px;"></div>`}
     ${rsvp}
     <div style="margin-top:16px;padding-top:12px;border-top:1px solid var(--border);">
       <div style="font-size:11px;color:var(--text2);margin-bottom:6px;">✅ ${inscrits.length} présent${inscrits.length>1?"s":""} · ❌ ${indispos} absent${indispos>1?"s":""} · ⏳ ${sansReponse.length} sans réponse</div>
-      ${inscrits.length ? `<div style="font-size:12px;color:var(--text);line-height:1.7;">${inscrits.map(n=>esc(n)).join(" · ")}</div>` : `<div style="font-size:12px;color:var(--text3);">Personne n'a encore confirmé sa présence.</div>`}
-      ${(isLeader && sansReponse.length) ? `<div style="font-size:11px;color:var(--text3);margin-top:8px;">⏳ Sans réponse : ${sansReponse.map(n=>esc(n)).join(" · ")}</div>` : ""}
+      ${lst("✅","Présents",inscrits,"#52D98B")}${lst("❌","Absents",absents,"#F08080")}${(isLeader||!future) ? lst("⏳","Sans réponse",sansReponse,"#F0A840") : ""}
+      ${(!inscrits.length && !absents.length) ? `<div style="font-size:12px;color:var(--text3);margin-top:6px;">${future ? "Personne n'a encore répondu." : "Aucune réponse enregistrée pour cet évènement."}</div>` : ""}
     </div>
     ${isLeader?`<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
       <div style="font-size:10.5px;color:var(--text3);margin-bottom:6px;">Horaire (modifiable par la direction)</div>
@@ -13625,6 +13636,8 @@ function calOpenEvent(id) {
         <input id="cal-h-debut" type="time" value="${esc((e.heure_debut||"").slice(0,5))}" style="background:rgba(13,21,32,0.7);border:1px solid var(--border);border-radius:7px;color:#fff;font-size:12px;padding:5px 8px;">
         <span style="color:var(--text3);">→</span>
         <input id="cal-h-fin" type="time" value="${esc((e.heure_fin||"").slice(0,5))}" style="background:rgba(13,21,32,0.7);border:1px solid var(--border);border-radius:7px;color:#fff;font-size:12px;padding:5px 8px;">
+        <span style="color:var(--text3);margin-left:4px;">👥</span>
+        <input id="cal-h-requis" type="number" min="0" step="1" placeholder="Agents" title="Nombre d'agents nécessaires" value="${e.agents_requis||""}" style="width:78px;background:rgba(13,21,32,0.7);border:1px solid var(--border);border-radius:7px;color:#fff;font-size:12px;padding:5px 8px;">
         <button class="btn btn-ghost btn-sm" onclick="calSaveHoraire('${id}')">💾 Enregistrer</button>
       </div>
       <button class="btn btn-ghost btn-sm" style="margin-top:12px;" onclick="closeCalModal();goPage('effectifs');setEffTab('evenements');">⚙️ Gérer les présences</button>
@@ -13637,11 +13650,13 @@ async function calSaveHoraire(id) {
   const hFin = document.getElementById("cal-h-fin").value || null;
   if(hFin && !hDeb) { toast("Indiquez aussi l'heure de début.","#E74C3C"); return; }
   try {
-    await sb(`evenements?id=eq.${id}`, {method:"PATCH", body:JSON.stringify({heure_debut:hDeb, heure_fin:hFin})});
+    const _pl = {heure_debut:hDeb, heure_fin:hFin};
+    const _rq = document.getElementById("cal-h-requis"); if(_rq) _pl.agents_requis = parseInt(_rq.value) || null;
+    await sb(`evenements?id=eq.${id}`, {method:"PATCH", body:JSON.stringify(_pl)});
     toast("✓ Horaire enregistré");
     await renderCalendrier();
     calOpenEvent(id);
-  } catch(e) { toast("Erreur : l'horaire n'a pas pu être enregistré (la mise à jour de la base est peut-être à faire).","#E74C3C"); }
+  } catch(e) { toast(/agents_requis/i.test(e.message||"") ? "La colonne « agents_requis » n'existe pas encore : exécute ajout_agents_requis.sql dans Supabase." : "Erreur : l'horaire n'a pas pu être enregistré (la mise à jour de la base est peut-être à faire).","#E74C3C"); }
 }
 async function calRsvp(evtId, valeur) {
   const me = calMyName();
@@ -13662,6 +13677,7 @@ function calOpenCreate(ds) {
   document.getElementById("cal-create-date").textContent = new Date(ds+"T12:00:00").toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
   document.getElementById("cal-new-nom").value = "";
   document.getElementById("cal-new-heures").value = "";
+  document.getElementById("cal-new-requis").value = "";
   document.getElementById("cal-new-debut").value = "";
   document.getElementById("cal-new-fin").value = "";
   document.getElementById("cal-create-modal").classList.add("show");
@@ -13676,6 +13692,7 @@ async function calCreate() {
   document.getElementById("evt-heures").value = document.getElementById("cal-new-heures").value;
   document.getElementById("evt-debut").value = document.getElementById("cal-new-debut").value;
   document.getElementById("evt-fin").value = document.getElementById("cal-new-fin").value;
+  window._evtRequis = parseInt(document.getElementById("cal-new-requis").value) || null;
   await creerEvenement();
   if(document.getElementById("evt-nom").value === "") { closeCalCreate(); renderCalendrier(); }
 }
