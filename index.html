@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta name="bf-build" content="20261219152142">
+<meta name="bf-build" content="20261222220610">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BlueForce Security — Espace interne</title>
@@ -7832,7 +7832,7 @@ function getNavConfig() {
     {page:"evaluations",      icon:"🎯", label:`Évaluations ${agentLbl}s`, roles:(currentCompte&&currentCompte.formateur)?["responsable","pdg","admin","agent"]:["responsable","pdg","admin"], section:"Gestion", badgeId:"nav-badge-eval"},
     {page:"formations",       icon:"🎓", label:"Suivi de formations",   roles:(currentCompte&&currentCompte.formateur)?["responsable","pdg","admin","agent"]:["responsable","pdg","admin"], section:"Gestion"},
     {page:"doc-rh",           icon:"🗂️", label:"Documents RH",          roles:["responsable","pdg","admin"], section:"Gestion"},
-    {page:"devis",            icon:"🧾", label:"Devis clients",         roles:["pdg","admin"], section:"Gestion"},
+    {page:"devis",            icon:"🧾", label:"Devis clients",         roles:(currentCompte&&currentCompte.role==="responsable"&&currentCompte.poste==="administratif")?["responsable","pdg","admin"]:["pdg","admin"], section:"Gestion"},
     {page:"effectifs",        icon:"👥", label:"Gestion des effectifs", roles:["responsable","pdg","admin"], section:"Gestion"},
     {page:"cartes-pro-gestion", icon:"🆔", label:"Cartes professionnelles", roles:["responsable","pdg","admin"], section:"Gestion"}
   );
@@ -10942,16 +10942,16 @@ const ENTRETIEN_QUESTIONS_BY_SERVICE = {
   {cat:"Parcours & motivation", q:"Quelle disponibilité pouvez-vous réellement offrir chaque semaine, et comment la tiendrez-vous dans la durée ?", sub:"Réalisme, engagement, honnêteté sur ses contraintes."},
   {cat:"Aptitudes de terrain", q:"Vous prenez votre poste : quelles sont vos premières vérifications avant de commencer votre ronde ?", sub:"Méthode, rigueur, prise de poste conforme."},
   {cat:"Aptitudes de terrain", q:"Quelqu'un souhaite entrer dans une zone qui lui est interdite. Que lui dites-vous, et comment le lui dites-vous ?", sub:"Contrôle d'accès, fermeté polie, respect des consignes."},
-  {cat:"Aptitudes de terrain", q:"Comment rédigez-vous un compte rendu d'intervention clair, utile à votre hiérarchie ?", sub:"Précision, synthèse, objectivité des faits."},
+  {cat:"Aptitudes de terrain", q:"Comment feriez-vous un compte-rendu radio clair et utile à votre hiérarchie ?", sub:"Précision, synthèse, objectivité des faits."},
   {cat:"Aptitudes de terrain", q:"Comment vous exprimez-vous à la radio quand la situation s'accélère ?", sub:"Concision, calme, langage réglementaire."},
   {cat:"Valeurs & posture", q:"Un collègue plus ancien vous demande de fermer les yeux sur une irrégularité. Que faites-vous ?", sub:"Intégrité, capacité à dire non sans rompre la chaîne de commandement."},
   {cat:"Valeurs & posture", q:"Une personne vous provoque et vous filme en continu pendant votre intervention. Comment réagissez-vous ?", sub:"Sang-froid, professionnalisme, refus de l'escalade."},
   {cat:"Valeurs & posture", q:"Un supérieur vous fait une remarque que vous jugez injuste. Comment la recevez-vous ?", sub:"Ouverture d'esprit, remise en question, respect de la hiérarchie."},
-  {cat:"Valeurs & posture", q:"Quels sont vos deux principaux points forts, et que devez-vous encore travailler ?", sub:"Lucidité et honnêteté sur soi-même."},
+  {cat:"Valeurs & posture", q:"Selon vous, quels sont vos points forts et vos points à améliorer (minimum un de chaque, réponse illimitée ensuite) ?", sub:"Lucidité et honnêteté sur soi-même."},
   {cat:"Mises en situation", q:"Vous êtes seul face à un individu agité qui refuse d'obtempérer. Quelle est votre priorité, et que faites-vous, dans l'ordre ?", sub:"Sécurité avant tout, désescalade verbale, appel de renfort."},
   {cat:"Mises en situation", q:"Deux personnes en viennent aux mains devant vous. Comment intervenez-vous sans aggraver la situation ?", sub:"Proportionnalité, séparation, gestion du risque pour soi et pour les autres."},
   {cat:"Mises en situation", q:"Vous constatez qu'un coéquipier a minimisé un incident dans son compte rendu. Que faites-vous ?", sub:"Intégrité, remontée d'information par la voie hiérarchique."},
-  {cat:"Mises en situation", q:"On vous confie la sécurisation d'un événement très fréquenté. Comment préparez-vous votre intervention ?", sub:"Anticipation, repérage, répartition des rôles, communication."},
+  {cat:"Mises en situation", q:"Vous êtes affecté dans une équipe qui travaille sur la prestation de sécurisation d'un événement, comment procéderiez-vous une fois sur place ?", sub:"Prise de contact avec l'équipe, repérage, répartition des rôles, communication."},
   {cat:"Mises en situation", q:"Un renfort urgent est demandé ailleurs alors que vous gérez déjà une situation tendue. Que faites-vous ?", sub:"Priorisation, évaluation des risques, communication radio."},
 ],
 };
@@ -13085,7 +13085,7 @@ async function initCartesProGestion() {
     ]);
     allPersonnes = (personnes||[]).map(p=>({...p, grades:(grades||[]).filter(g=>String(g.compte_id)===String(p.id))}));
     cartesProCache = cartes||[];
-    const list = flatGrades().filter(g=>g.service===myService() && !TEST_ACCOUNT_NAMES.includes(`${g.prenom||""} ${g.nom||""}`.trim()));
+    const list = flatGrades().filter(g=>g.service===myService() && !TEST_ACCOUNT_NAMES.includes(`${g.prenom||""} ${g.nom||""}`.trim()) && g.statut_effectif!=="Démission" && g.statut_effectif!=="Licencié");
     renderCartesProList(list);
     await renderComiteCartes();
   } catch(e) { el.innerHTML = '<div class="empty"><p>Erreur de chargement.</p></div>'; }
