@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta name="bf-build" content="20261222220610">
+<meta name="bf-build" content="20261223003249">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BlueForce Security — Espace interne</title>
@@ -2550,6 +2550,19 @@ html.ev-pride body::before{height:5px;background-size:200% 100%;animation:pr-shi
 .pres-seg .pres-h.on{visibility:visible;color:#9FD3FF!important;background:rgba(10,132,255,.14)!important;border:1px solid rgba(10,132,255,.4)!important;}
 .page div:has(> button.btn-sm + button.btn-sm):not(.absence-actions):not(.card-body):not(.cand-actions):not(.pres-seg) > button.btn-sm.btn-success{background:linear-gradient(135deg,#2FBF71,#1E8449)!important;color:#fff!important;}
 .page div:has(> button.btn-sm + button.btn-sm):not(.absence-actions):not(.card-body):not(.cand-actions):not(.pres-seg) > button.btn-sm.btn-danger{background:linear-gradient(135deg,#D9534F,#A93226)!important;color:#fff!important;}
+
+.ci-dow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;font-size:10px;color:var(--text3);text-transform:uppercase;text-align:center;margin-bottom:4px;}
+.ci-cells{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;}
+.ci-cell{min-height:74px;border:1px solid var(--border);border-radius:8px;padding:4px;cursor:pointer;background:rgba(255,255,255,.02);overflow:hidden;}
+.ci-cell:hover{border-color:var(--accent,#4C8DFF);}
+.ci-cell.off{opacity:.35;cursor:default;}
+.ci-cell.today{border-color:#4C8DFF;box-shadow:0 0 0 1px #4C8DFF inset;}
+.ci-cell .n{font-size:10.5px;color:var(--text3);margin-bottom:2px;}
+.ci-ev{font-size:10px;line-height:1.25;background:rgba(76,141,255,.18);color:var(--text);border-radius:4px;padding:1px 4px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.ci-row{display:flex;gap:12px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--border);cursor:pointer;}
+.ci-row:last-child{border-bottom:none;}
+.ci-date{min-width:92px;font-size:12px;font-weight:700;}
+@media(max-width:600px){.ci-cell{min-height:52px;padding:2px;}.ci-ev{font-size:8.5px;padding:0 2px;}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
@@ -3517,6 +3530,40 @@ html.ev-pride body::before{height:5px;background-size:200% 100%;animation:pr-shi
     </div>
   </div>
 
+  <div class="page" id="page-cal-interne">
+    <div class="page-title">Calendrier <span>interne</span></div>
+    <div class="page-sub">Réservé aux Responsables et au PDG : ce qui est programmé en interne (réunions, formations, rendez-vous, échéances…). Les agents ne le voient pas.</div>
+    <div class="card" style="margin-bottom:14px;"><div class="card-body">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button class="btn btn-ghost btn-sm" onclick="ciMonth(-1)">‹</button>
+          <div id="ci-month-label" style="font-weight:700;min-width:150px;text-align:center;text-transform:capitalize;"></div>
+          <button class="btn btn-ghost btn-sm" onclick="ciMonth(1)">›</button>
+          <button class="btn btn-ghost btn-sm" onclick="ciMonth(0)">Aujourd'hui</button>
+        </div>
+        <button class="btn btn-success btn-sm" onclick="ciOpen()">＋ Programmer</button>
+      </div>
+      <div id="ci-grid" style="margin-top:14px;"></div>
+    </div></div>
+    <div class="card"><div class="card-header"><div class="card-title">À venir</div></div><div class="card-body" id="ci-upcoming"><div class="empty"><p>Chargement…</p></div></div></div>
+  </div>
+
+  <div id="ci-modal" class="alert-popup">
+    <div class="alert-popup-box" style="max-width:440px;text-align:left;max-height:90vh;overflow-y:auto;">
+      <div class="alert-popup-title" style="text-align:center;" id="ci-modal-title">Programmer</div>
+      <div class="field"><label>Titre</label><input id="ci-titre" placeholder="Ex : Réunion de direction"></div>
+      <div class="field"><label>Date</label><input id="ci-date" type="date"></div>
+      <div class="field-row-2">
+        <div class="field"><label>Début (optionnel)</label><input id="ci-debut" type="time"></div>
+        <div class="field"><label>Fin (optionnel)</label><input id="ci-fin" type="time"></div>
+      </div>
+      <div class="field"><label>Détails (optionnel)</label><textarea id="ci-desc" rows="3" placeholder="Participants, lieu, ordre du jour…"></textarea></div>
+      <button class="btn btn-success btn-full" style="margin-top:8px;" onclick="ciSave()">✓ Enregistrer</button>
+      <button class="btn btn-danger btn-full" id="ci-del" style="margin-top:8px;display:none;" onclick="ciDelete()">🗑 Supprimer</button>
+      <button class="btn btn-ghost btn-full" style="margin-top:8px;" onclick="ciClose()">Fermer</button>
+    </div>
+  </div>
+
   <div class="page" id="page-mon-dossier">
     <div class="page-title">Mon <span>dossier</span></div>
     <div class="page-sub">Votre parcours au sein de BlueForce Security : grade, heures, évaluations et historique.</div>
@@ -4281,7 +4328,7 @@ const H = {"Content-Type":"application/json","apikey":SB_KEY,"Authorization":"Be
 const SERVICE_SCOPED_TABLES = new Set([
   "patrouilles_live","absences","candidatures","documents","evaluations",
   "devis","factures","cartes_fidelite","bilans","patients","agents_liste",
-  "services_logs","formations_suivi"
+  "services_logs","formations_suivi","calendrier_interne"
 ]);
 const sb = async (path, opts={}) => {
   let finalPath = path;
@@ -4650,7 +4697,7 @@ async function ouvrirLecteursNote(noteId) {
       ]);
       allPersonnes = (personnes||[]).map(p=>({...p, grades:(grades||[]).filter(g=>String(g.compte_id)===String(p.id))}));
     }
-    let audience = flatGrades().filter(g=>!TEST_ACCOUNT_NAMES.includes(`${g.prenom||""} ${g.nom||""}`.trim()));
+    let audience = flatGrades().filter(g=>!TEST_ACCOUNT_NAMES.includes(`${g.prenom||""} ${g.nom||""}`.trim()) && g.statut_effectif!=="Démission" && g.statut_effectif!=="Licencié");
     if(n.service) audience = audience.filter(g=>g.service===n.service);
     if(n.visibilite==="responsables") audience = audience.filter(g=>g.role==="responsable"||g.role==="pdg");
     const vus = n.vus_par||{};
@@ -5319,6 +5366,80 @@ function fmEvalDecorate(){
     sp.textContent = ok ? "🎓 acquis en formation" : (it && it.statut && it.statut!=="a_voir" ? "🎓 en cours de formation" : "🎓 pas encore acquis");
     n.appendChild(sp);
   });
+}
+
+
+// ─── CALENDRIER INTERNE (Responsables / PDG) ─────────────────────────
+let ciRows=[], ciCur=null, ciYM=null;
+function ciAllowed(){ return role==="responsable"||role==="pdg"||role==="admin"; }
+function ciPad(n){ return String(n).padStart(2,"0"); }
+async function loadCalInterne(){
+  if(!ciAllowed()){ goPage("accueil"); return; }
+  if(!ciYM){ const t=calTodayStr(); ciYM={y:+t.slice(0,4), m:+t.slice(5,7)-1}; }
+  try { ciRows = await sb("calendrier_interne?select=*&order=date_evenement,heure_debut") || []; }
+  catch(e){ ciRows=[]; const el=document.getElementById("ci-upcoming"); if(el) el.innerHTML='<div class="empty"><p>Table « calendrier_interne » introuvable : exécutez calendrier_interne.sql sur Supabase.</p></div>'; }
+  ciRender();
+}
+function ciMonth(d){
+  if(d===0){ const t=calTodayStr(); ciYM={y:+t.slice(0,4), m:+t.slice(5,7)-1}; }
+  else { let m=ciYM.m+d, y=ciYM.y; if(m<0){m=11;y--;} if(m>11){m=0;y++;} ciYM={y,m}; }
+  ciRender();
+}
+function ciRender(){
+  const {y,m}=ciYM;
+  const lab=document.getElementById("ci-month-label");
+  if(lab) lab.textContent=new Date(y,m,1).toLocaleDateString("fr-FR",{month:"long",year:"numeric"});
+  const first=new Date(y,m,1), lead=(first.getDay()+6)%7, days=new Date(y,m+1,0).getDate(), today=calTodayStr();
+  let h='<div class="ci-dow">'+["lun","mar","mer","jeu","ven","sam","dim"].map(d=>`<div>${d}</div>`).join("")+'</div><div class="ci-cells">';
+  for(let i=0;i<lead;i++) h+='<div class="ci-cell off"></div>';
+  for(let d=1; d<=days; d++){
+    const ds=`${y}-${ciPad(m+1)}-${ciPad(d)}`;
+    const evs=ciRows.filter(r=>r.date_evenement===ds);
+    h+=`<div class="ci-cell${ds===today?" today":""}" onclick="ciOpen(null,'${ds}')"><div class="n">${d}</div>`+
+      evs.slice(0,3).map(e=>`<div class="ci-ev" title="${esc(e.titre)}" onclick="event.stopPropagation();ciOpen('${e.id}')">${e.heure_debut?esc(String(e.heure_debut).slice(0,5))+" ":""}${esc(e.titre)}</div>`).join("")+
+      (evs.length>3?`<div class="ci-ev">+${evs.length-3}</div>`:"")+'</div>';
+  }
+  h+='</div>';
+  const g=document.getElementById("ci-grid"); if(g) g.innerHTML=h;
+  const up=ciRows.filter(r=>r.date_evenement>=today);
+  const el=document.getElementById("ci-upcoming");
+  if(el) el.innerHTML = up.length ? up.map(e=>{
+    const dt=new Date(e.date_evenement+"T12:00:00").toLocaleDateString("fr-FR",{weekday:"short",day:"numeric",month:"short"});
+    const hr=e.heure_debut?String(e.heure_debut).slice(0,5)+(e.heure_fin?"–"+String(e.heure_fin).slice(0,5):""):"";
+    return `<div class="ci-row" onclick="ciOpen('${e.id}')"><div class="ci-date">${esc(dt)}<div style="font-weight:400;color:var(--text3);font-size:11px;">${esc(hr)}</div></div><div><div style="font-weight:600;">${esc(e.titre)}</div>${e.description?`<div style="font-size:11.5px;color:var(--text2);white-space:pre-wrap;">${esc(e.description)}</div>`:""}</div></div>`;
+  }).join("") : '<div class="empty"><p>Rien de programmé pour le moment.</p></div>';
+}
+function ciOpen(id,date){
+  ciCur = id ? ciRows.find(r=>String(r.id)===String(id)) : null;
+  document.getElementById("ci-modal-title").textContent = ciCur ? "Modifier" : "Programmer";
+  document.getElementById("ci-titre").value = ciCur?ciCur.titre:"";
+  document.getElementById("ci-date").value = ciCur?ciCur.date_evenement:(date||calTodayStr());
+  document.getElementById("ci-debut").value = ciCur&&ciCur.heure_debut?String(ciCur.heure_debut).slice(0,5):"";
+  document.getElementById("ci-fin").value = ciCur&&ciCur.heure_fin?String(ciCur.heure_fin).slice(0,5):"";
+  document.getElementById("ci-desc").value = ciCur&&ciCur.description?ciCur.description:"";
+  document.getElementById("ci-del").style.display = ciCur?"":"none";
+  document.getElementById("ci-modal").classList.add("show");
+}
+function ciClose(){ document.getElementById("ci-modal").classList.remove("show"); }
+async function ciSave(){
+  const titre=document.getElementById("ci-titre").value.trim(), date=document.getElementById("ci-date").value;
+  if(!titre||!date){ toast("Titre et date obligatoires","#E74C3C"); return; }
+  const body={titre, date_evenement:date, heure_debut:document.getElementById("ci-debut").value||null,
+    heure_fin:document.getElementById("ci-fin").value||null, description:document.getElementById("ci-desc").value.trim()||null};
+  try {
+    let r;
+    if(ciCur) r = await fetch(SB_URL+"/rest/v1/calendrier_interne?id=eq."+ciCur.id, {method:"PATCH", headers:{...H,"Prefer":"return=minimal"}, mode:"cors", body:JSON.stringify(body)});
+    else r = await fetch(SB_URL+"/rest/v1/calendrier_interne", {method:"POST", headers:{...H,"Prefer":"return=minimal"}, mode:"cors", body:JSON.stringify({...body, service:myService(), cree_par:identityLabel()})});
+    if(!r.ok) throw new Error((await r.text()).slice(0,200));
+    ciClose(); toast("✓ Enregistré");
+    logActivity("calendrier_interne", (ciCur?"Modification":"Programmation")+" au calendrier interne : "+titre);
+    loadCalInterne();
+  } catch(e){ toast("Erreur : "+e.message,"#E74C3C"); }
+}
+async function ciDelete(){
+  if(!ciCur||!confirm("Supprimer « "+ciCur.titre+" » ?")) return;
+  try { await sb(`calendrier_interne?id=eq.${ciCur.id}`, {method:"DELETE"}); ciClose(); toast("Supprimé"); loadCalInterne(); }
+  catch(e){ toast("Erreur : "+e.message,"#E74C3C"); }
 }
 
 async function loadEvaluations() {
@@ -7830,6 +7951,7 @@ function getNavConfig() {
     {page:"logs-service",     icon:"📊", label:"Logs de service",       roles:["responsable","pdg","admin"], section:"Gestion", badgeId:"nav-badge-logs"},
     {page:"candidatures",     icon:"📨", label:"Candidatures reçues",   roles:["responsable","pdg","admin"], section:"Gestion", badgeId:"nav-badge-cand"},
     {page:"evaluations",      icon:"🎯", label:`Évaluations ${agentLbl}s`, roles:(currentCompte&&currentCompte.formateur)?["responsable","pdg","admin","agent"]:["responsable","pdg","admin"], section:"Gestion", badgeId:"nav-badge-eval"},
+    {page:"cal-interne",       icon:"🗓️", label:"Calendrier interne",    roles:["responsable","pdg","admin"], section:"Gestion"},
     {page:"formations",       icon:"🎓", label:"Suivi de formations",   roles:(currentCompte&&currentCompte.formateur)?["responsable","pdg","admin","agent"]:["responsable","pdg","admin"], section:"Gestion"},
     {page:"doc-rh",           icon:"🗂️", label:"Documents RH",          roles:["responsable","pdg","admin"], section:"Gestion"},
     {page:"devis",            icon:"🧾", label:"Devis clients",         roles:(currentCompte&&currentCompte.role==="responsable"&&currentCompte.poste==="administratif")?["responsable","pdg","admin"]:["pdg","admin"], section:"Gestion"},
@@ -7850,7 +7972,7 @@ function getNavConfig() {
 }
 
 const UI_ICONS = {"home": "<path d=\"M3 11l9-8 9 8\"/><path d=\"M5 9.5V21h5v-6h4v6h5V9.5\"/>", "user": "<circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4 21c0-4.2 3.6-6.5 8-6.5s8 2.3 8 6.5\"/>", "tool": "<path d=\"M14.7 6.3a4 4 0 0 0-5.4 5.1L3 17.7V21h3.3l6.3-6.3a4 4 0 0 0 5.1-5.4l-2.6 2.6-2.4-.6-.6-2.4z\"/>", "building": "<rect x=\"5\" y=\"3\" width=\"14\" height=\"18\" rx=\"1.5\"/><path d=\"M9 7.5h2M13 7.5h2M9 11.5h2M13 11.5h2M10 21v-4h4v4\"/>", "users": "<circle cx=\"9\" cy=\"8\" r=\"3.5\"/><path d=\"M2.5 20c0-3.6 2.9-5.5 6.5-5.5s6.5 1.9 6.5 5.5\"/><path d=\"M16 4.7a3.5 3.5 0 0 1 0 6.6M18 14.8c2.2.6 3.5 2.2 3.5 5.2\"/>", "doc": "<path d=\"M6 3h8l4 4v14H6z\"/><path d=\"M14 3v4h4M9 12h6M9 16h6\"/>", "sliders": "<path d=\"M4 7h9M17 7h3M4 17h3M11 17h9\"/><circle cx=\"15\" cy=\"7\" r=\"2\"/><circle cx=\"9\" cy=\"17\" r=\"2\"/>", "radio": "<rect x=\"3\" y=\"9\" width=\"18\" height=\"11\" rx=\"2\"/><path d=\"M7 9l10-5M8 14.5h5M16.5 13.5v2\"/>", "shield": "<path d=\"M12 3l8 3v6c0 4.8-3.4 7.9-8 9-4.6-1.1-8-4.2-8-9V6z\"/>", "trophy": "<path d=\"M8 4h8v5a4 4 0 0 1-8 0z\"/><path d=\"M8 6H4v1.5A3.5 3.5 0 0 0 8 11M16 6h4v1.5a3.5 3.5 0 0 1-4 3.5M12 13v4M8.5 21h7M10 17h4\"/>", "calendar": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4\"/>", "power": "<path d=\"M12 3v9\"/><path d=\"M6.3 6.8a8 8 0 1 0 11.4 0\"/>", "calx": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 10h18M8 3v4M16 3v4M10 14l4 4M14 14l-4 4\"/>", "alert": "<path d=\"M12 3.5l9.5 16.5h-19z\"/><path d=\"M12 10v4.5M12 17.4h.01\"/>", "clip": "<rect x=\"6\" y=\"4\" width=\"12\" height=\"17\" rx=\"2\"/><path d=\"M9 4h6v3H9zM9 12h6M9 16h4\"/>", "idcard": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2\"/><circle cx=\"9\" cy=\"11\" r=\"2\"/><path d=\"M6 16c.6-2.2 5.4-2.2 6 0M14.5 10h3.5M14.5 14h2.5\"/>", "star": "<path d=\"M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z\"/>", "pen": "<path d=\"M4 20l1-4L16 5l3 3L8 19z\"/><path d=\"M14 7l3 3\"/>", "folder": "<path d=\"M3 6.5h6l2 2.5h10V19H3z\"/>", "heart": "<path d=\"M12 20s-8-5-8-11a4.5 4.5 0 0 1 8-2.5A4.5 4.5 0 0 1 20 9c0 6-8 11-8 11z\"/>", "archive": "<rect x=\"3\" y=\"4\" width=\"18\" height=\"5\" rx=\"1\"/><path d=\"M5 9v10h14V9M10 13h4\"/>", "bars": "<path d=\"M5 20V11M12 20V4M19 20v-6\"/>", "mail": "<rect x=\"3\" y=\"5\" width=\"18\" height=\"14\" rx=\"2\"/><path d=\"M3 7.5l9 6 9-6\"/>", "target": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><circle cx=\"12\" cy=\"12\" r=\"1.5\"/>", "receipt": "<path d=\"M6 3h12v18l-3-2-3 2-3-2-3 2z\"/><path d=\"M9 8h6M9 12h6\"/>", "coin": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M14.5 9.5c-.5-1-1.5-1.5-2.5-1.5-1.5 0-2.5.8-2.5 2s1 1.7 2.5 2 2.5.8 2.5 2-1 2-2.5 2c-1 0-2-.5-2.5-1.5M12 6.5V8M12 16v1.5\"/>", "image": "<rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><circle cx=\"9\" cy=\"10\" r=\"2\"/><path d=\"M21 16l-5-5-9 9\"/>", "history": "<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M12 7v5l3 2\"/>", "send": "<path d=\"M21 3L3 11l7 3 3 7z\"/><path d=\"M10 14L21 3\"/>"};
-const PAGE_ICON = {"patrouilles": "radio", "hierarchie": "shield", "tableau-de-bord": "trophy", "calendrier": "calendar", "mon-service": "power", "absence-form": "calx", "incident": "alert", "notes-service": "clip", "ma-carte-pro": "idcard", "mes-evaluations": "star", "mes-notes": "pen", "mon-dossier": "folder", "bilans": "heart", "dossiers-patients": "archive", "absences-gestion": "clip", "logs-service": "bars", "candidatures": "mail", "evaluations": "target", "formations": "bars", "doc-rh": "archive", "devis": "receipt", "effectifs": "users", "cartes-pro-gestion": "idcard", "facturation": "coin", "dossiers-clients": "archive", "admin-comptes": "sliders", "landing-editor": "image", "journal": "history", "candidature-form": "send"};
+const PAGE_ICON = {"patrouilles": "radio", "hierarchie": "shield", "tableau-de-bord": "trophy", "calendrier": "calendar", "mon-service": "power", "absence-form": "calx", "incident": "alert", "notes-service": "clip", "ma-carte-pro": "idcard", "mes-evaluations": "star", "mes-notes": "pen", "mon-dossier": "folder", "bilans": "heart", "dossiers-patients": "archive", "absences-gestion": "clip", "logs-service": "bars", "candidatures": "mail", "evaluations": "target", "formations": "bars", "cal-interne": "calendar", "doc-rh": "archive", "devis": "receipt", "effectifs": "users", "cartes-pro-gestion": "idcard", "facturation": "coin", "dossiers-clients": "archive", "admin-comptes": "sliders", "landing-editor": "image", "journal": "history", "candidature-form": "send"};
 const SEC_ICON = {"Mon espace": "user", "Opérations": "tool", "Ma filiale": "building", "Équipe": "users", "Documents": "doc", "Administration": "sliders"};
 const uiIcon = n => UI_ICONS[n] ? `<svg class="ui-ic" viewBox="0 0 24 24" aria-hidden="true">${UI_ICONS[n]}</svg>` : "";
 function renderSidenav() {
@@ -7909,7 +8031,7 @@ function renderSidenav() {
 const NAV_SECTION_ICON = {"Mon espace":"👤","Opérations":"🛠️","Ma filiale":"🏢","Équipe":"👥","Documents":"📄","Administration":"⚙️"};
 const NAV_SECTION_SHORT = {"Mon espace":"Moi","Opérations":"Opérat.","Ma filiale":"Filiale","Équipe":"Équipe","Documents":"Docs","Administration":"Admin"};
 const NAV_DESC = {
-  "patrouilles":"Statut en direct des équipes","incident":"Déclarer et suivre les incidents","calendrier":"Évènements et présences",
+  "patrouilles":"Statut en direct des équipes","incident":"Déclarer et suivre les incidents","calendrier":"Évènements et présences","cal-interne":"Programme interne de la direction",
   "mon-service":"Prise et fin de service","absence-form":"Prévenir d'une absence","ma-carte-pro":"Télécharger et partager ma carte","mes-evaluations":"Mes notes sur 5 et commentaires",
   "mes-notes":"Notes personnelles privées","mon-dossier":"Mon plan de carrière et mes heures","hierarchie":"Organigramme et rôles","tableau-de-bord":"Heures, classement et évaluations",
   "notes-service":"Informations officielles de la filiale","bilans":"Bilans d'intervention","dossiers-patients":"Dossiers des patients",
@@ -8098,7 +8220,7 @@ const NAV_SECTION_OF = {
   "mon-service":"Mon espace","absence-form":"Mon espace","ma-carte-pro":"Mon espace","mes-evaluations":"Mon espace","mes-notes":"Mon espace","mon-dossier":"Mon espace",
   "patrouilles":"Opérations","incident":"Opérations","bilans":"Opérations","dossiers-patients":"Opérations","calendrier":"Opérations",
   "hierarchie":"Ma filiale","tableau-de-bord":"Ma filiale","notes-service":"Ma filiale",
-  "candidatures":"Équipe","effectifs":"Équipe","absences-gestion":"Équipe","evaluations":"Équipe","formations":"Équipe","cartes-pro-gestion":"Équipe","logs-service":"Équipe",
+  "candidatures":"Équipe","effectifs":"Équipe","absences-gestion":"Équipe","evaluations":"Équipe","formations":"Équipe","cal-interne":"Équipe","cartes-pro-gestion":"Équipe","logs-service":"Équipe",
   "doc-rh":"Documents","devis":"Documents","facturation":"Documents","dossiers-clients":"Documents",
 };
 function _navCollapsedLoad() {
@@ -8181,6 +8303,7 @@ function goPage(pageId) {
   if(pageId==="journal")           { loadJournal(); refreshMaintStatusBadge(); loadDiscordWebhook(); refreshTestAccountsToggleUI(); }
   if(pageId==="evaluations")       loadEvaluations();
   if(pageId==="formations")        loadFormations();
+  if(pageId==="cal-interne")       loadCalInterne();
   if(pageId==="doc-rh")            {
     setDocTab("convocation"); prefillDocDates(); loadDocHistory("rh");
     const cdgTab = document.getElementById("doc-tab-courrier_dg");
@@ -8640,7 +8763,7 @@ const TEST_ACCOUNT_NAMES = ["Test TEST1", "Test TEST2", "Test TEST3"];
 const BACKUP_TABLES = [
   "agents_comptes","agents_grades","anciens_agents","agents_liste","ajustements_heures",
   "absences","alertes","bilans","candidat_entretiens","candidat_messages","candidats_comptes",
-  "candidatures","cartes_fidelite","cartes_pro","devis","documents","evaluations","evenements",
+  "candidatures","cartes_fidelite","cartes_pro","devis","documents","evaluations","evenements","calendrier_interne",
   "evenement_presences","factures","fiches_paie","formations_suivi","notes_service","patients","services_logs",
   "site_config","tarifs"
 ];
