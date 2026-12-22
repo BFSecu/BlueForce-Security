@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta name="bf-build" content="20261223004719">
+<meta name="bf-build" content="20261223005226">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BlueForce Security — Espace interne</title>
@@ -13250,16 +13250,20 @@ async function renderComiteCartes() {
     <div class="card-hdr"><div class="card-hdr-title">👑 Comité de direction</div></div>
     <div class="card-body">
       <div style="font-size:11.5px;color:var(--text3);margin-bottom:10px;">Cartes réservées au PDG, aux PDG Adjoints et aux Responsables Généraux, avec la mention de ce que chacun gère. Elles sont indépendantes des cartes de filiale.</div>
-      ${membres.length ? membres.map(p=>{
+      ${membres.length ? '<div style="display:flex;flex-direction:column;gap:10px;">'+membres.map(p=>{
         const c = comiteCartesCache.find(x=>String(x.compte_id)===String(p.id));
         const g0 = {compte_id:p.id, prenom:p.prenom, nom:p.nom, role:"comite", _titres:comiteTitres(p)};
-        return `<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:9px 0;border-top:1px solid var(--border);">
-          <div style="flex:1;min-width:170px;"><div style="font-weight:700;color:#fff;">${esc(p.prenom)} ${esc(p.nom)}</div><div style="font-size:11.5px;color:var(--text3);">${esc(comiteTitres(p).join(" · "))}</div></div>
-          <div style="font-size:11.5px;min-width:190px;color:${c?"#52D98B":"var(--text3)"};">${c ? "✅ "+"Carte active" : "⚠️ Aucune carte du comité"}</div>
-          <button class="btn btn-sm ${c?"btn-ghost":"btn-primary"}" onclick='openCarteProModal(${JSON.stringify(g0).replace(/'/g,"&#39;")},"comite")'>${c?"✎ Modifier":"+ Créer la carte"}</button>
-          ${c?`<button class="btn btn-sm btn-ghost" style="color:#E74C3C;" onclick="supprimerCartePro(${c.id})">🗑</button>`:""}
+        const exp = c && c.date_expiration ? new Date(c.date_expiration+"T00:00:00").toLocaleDateString("fr-FR") : null;
+        return `<div class="card cp-row${c?" ok":""}" style="margin-bottom:0;">
+          <div class="card-body" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+            <div class="cp-ava">${esc(((p.prenom||"?")[0]||"")+((p.nom||"?")[0]||"")).toUpperCase()}</div>
+            <div style="flex:1;min-width:150px;"><div style="font-weight:700;color:#fff;">${esc(p.prenom)} ${esc(p.nom)}</div><div style="font-size:11.5px;color:var(--text3);">${esc(comiteTitres(p).join(" · "))}</div></div>
+            <div style="font-size:11.5px;min-width:170px;color:${c?"#52D98B":"var(--text3)"};">${c ? "✅ Carte active"+(exp?" · exp. "+exp:"") : "⚠️ Aucune carte créée"}</div>
+            <button class="btn btn-sm ${c?"btn-ghost":"btn-primary"}" onclick='openCarteProModal(${JSON.stringify(g0).replace(/'/g,"&#39;")},"comite")'>${c?"✎ Modifier":"+ Créer la carte"}</button>
+            ${c?`<button class="btn btn-sm btn-ghost" style="color:#E74C3C;" onclick="supprimerCartePro(${c.id})">🗑</button>`:""}
+          </div>
         </div>`;
-      }).join("") : '<div style="font-size:12px;color:var(--text3);">Aucun membre du comité pour le moment.</div>'}
+      }).join("")+'</div>' : '<div style="font-size:12px;color:var(--text3);">Aucun membre du comité pour le moment.</div>'}
     </div>
   </div>`;
 }
@@ -14970,7 +14974,7 @@ async function renderHomePulse() {
     if(r.fin) feed.push({t:r.fin, ic:"🏁", txt:`<b>${esc(r.agent_nom)}</b> a terminé un service de ${fmtHeuresMin(r.duree_minutes||0)}`});
   });
   (units||[]).filter(u=>u.updated_at && Date.now()-new Date(u.updated_at)<36*3600*1000).forEach(u=>{
-    const defs = {centrale:"Centrale",cmd:"Commandement"}; const nm = defs[(u.patrol_id||"").split("-").pop()] || ("BF "+(u.patrol_id||"").split("-").pop());
+    const defs = {centrale:"Centrale",cmd:"Supervision"}; const nm = defs[(u.patrol_id||"").split("-").pop()] || ("BF "+(u.patrol_id||"").split("-").pop());
     feed.push({t:u.updated_at, ic:"📻", txt:`<b>${esc(nm)}</b> est passé en <b>${esc(u.statut||"—")}</b>`});
   });
   (evals||[]).filter(e=>(e.pourcentage||0)>=90 && !isTest(e.agent_nom) && e.date_eval && Date.now()-new Date(e.date_eval+"T12:00:00")<7*86400000).forEach(e=>{
@@ -14978,7 +14982,7 @@ async function renderHomePulse() {
   });
   feed.sort((a,b)=>new Date(b.t)-new Date(a.t));
   const ST = {"Disponible":"#52D98B","Indisponible":"#F08080","Intervention":"#FF6B4A","Convoi":"#F0A840","Transfert CH":"#F0A840","Formation":"#4DA3FF","Hors service":"#5C6E82"};
-  const uid = {centrale:"Centrale","01":"01","02":"02","03":"03","04":"04",cmd:"Cmd"};
+  const uid = {centrale:"Centrale","01":"01","02":"02","03":"03","04":"04",cmd:"Supervision"};
   const leds = (units||[]).map(u=>{ const k=(u.patrol_id||"").split("-").pop(); return `<span class="hp-unit" title="${esc(u.statut||"")}" style="--c:${ST[u.statut]||"#5C6E82"}"><i></i>${uid[k]||k}</span>`; }).join("");
   const ini = n => n.split(" ").map(w=>w[0]).join("").toUpperCase().slice(0,2);
   const html = `<section id="hm-pulse" class="hp"><div class="hp-live">
