@@ -4484,8 +4484,11 @@ function badgeKeyFromLabel(lbl) {
 function badgeImgKey(c) { const k = badgeKey(c); if(k==="responsable" && c) { if(c.poste==="operationnel") return "resp_op"; if(c.poste==="administratif") return "resp_adm"; } return k; }
 function badgeSrcLabel(lbl) {
   const l = String(lbl||"").toLowerCase();
-  if(l.includes("responsable") && !l.includes("adjoint") && !l.includes("pdg")) { if(l.includes("rationnel")) return badgeSrc("resp_op"); if(l.includes("administratif")) return badgeSrc("resp_adm"); }
-  return badgeSrc(badgeKeyFromLabel(lbl));
+  if(/\bresp/.test(l) && !l.includes("adjoint") && !l.includes("pdg") && !l.includes("général") && !l.includes("general")) {
+    if(/admin/.test(l)) return badgeSrc("resp_adm");
+    if(/rationnel|\bop\b|\bop\.|\bop[eé]r|\bop$/.test(l)) return badgeSrc("resp_op");
+  }
+  return badgeSrc(badgeKeyFromLabel(/\bresp\b|\bresp\./.test(l)&&!/formateur/.test(l)?"responsable":lbl));
 }
 function badgeSrc(key) { return "data:image/webp;base64,"+(GRADE_BADGES[key]||GRADE_BADGES.agent2); }
 function badgeImg(c, px, cls) { const k=(typeof c==="string")?c:badgeImgKey(c); return `<img class="gr-badge ${cls||""}" src="${badgeSrc(k)}" alt="" style="height:${px}px;width:auto;">`; }
