@@ -3434,6 +3434,17 @@ html.ev-pride body::before{height:5px;background-size:200% 100%;animation:pr-shi
         </div>
         <div class="field"><label id="paie-tarif-label">Salaire de base</label><input id="paie-salaire-base" disabled></div>
       </div>
+      <div id="paie-promo-box" style="display:none;margin:4px 0 10px;padding:10px 12px;border:1px solid rgba(240,168,64,.45);background:rgba(240,168,64,.08);border-radius:10px;">
+        <div id="paie-promo-txt" style="font-size:12px;color:var(--text2);margin-bottom:8px;"></div>
+        <div class="field-row-2">
+          <div class="field"><label>Heures à l'ancien grade</label><input type="number" id="paie-old-h" min="0" step="1" oninput="recomputePaie()"></div>
+          <div class="field"><label>Tarif de l'ancien grade</label>
+            <select id="paie-old-tarif" onchange="recomputePaie()">
+              <option value="300">Agent — 300 €/h</option><option value="350">Formateur — 350 €/h</option>
+              <option value="450">Responsable — 450 €/h</option><option value="550">PDG / Adjoint — 550 €/h</option>
+            </select></div>
+        </div>
+      </div>
       <div style="font-size:10.5px;color:var(--text3);margin:-8px 0 4px;">Basées sur les heures réellement pointées sur le mois précédent — modifiable manuellement si besoin.</div>
 
       <div class="card-hdr" style="border-radius:10px;margin:18px 0 10px;"><div class="card-hdr-title">🎉 Primes</div></div>
@@ -12333,6 +12344,47 @@ let currentPaieService = null;
 let currentPaieMois = null;
 let currentPaieAnnee = null;
 let paiePrimes = [];
+let paieSplit = null; // {depuis:"YYYY-MM-DD", all:bool} si promotion dans la période
+function paieFr(d){ return new Date(d+"T12:00:00").toLocaleDateString("fr-FR"); }
+function paieTarifInferieur(t){ return t>=550?450:t>=450?350:t>=350?300:300; }
+function paieMinutesAvant(nom, mois, annee, svc, dateStr){
+  const lim = new Date(dateStr+"T00:00:00").getTime();
+  return effectifsLogsCache.filter(l=>l.agent_nom===nom && l.duree_minutes && (!svc||l.service===svc))
+    .filter(l=>{ const d=new Date(l.debut); return d.getMonth()===mois && d.getFullYear()===annee && d.getTime()<lim; })
+    .reduce((a,l)=>a+(l.duree_minutes||0),0);
+}
+function paieSetupPromo(mois, annee, heuresTot){
+  paieSplit = null;
+  const box = document.getElementById("paie-promo-box"); if(box) box.style.display = "none";
+  const g = (effectifsComptesCache||[]).find(c=>`${c.prenom||""} ${c.nom||""}`.trim()===currentPaieAgent && c.service===currentPaieService);
+  const depuis = g && g.grade_depuis;
+  if(!depuis || currentPaieTarif<=TARIF_HEURE_AGENT) return;
+  const debutMois = `${annee}-${String(mois+1).padStart(2,"0")}-01`;
+  const finMois = mois===11 ? `${annee+1}-01-01` : `${annee}-${String(mois+2).padStart(2,"0")}-01`;
+  if(depuis<=debutMois) return;
+  const all = depuis>=finMois;
+  const oldH = all ? heuresTot : Math.round(paieMinutesAvant(currentPaieAgent, mois, annee, currentPaieService, depuis)/60);
+  paieSplit = {depuis, all};
+  document.getElementById("paie-old-h").value = oldH;
+  document.getElementById("paie-old-tarif").value = String(paieTarifInferieur(currentPaieTarif));
+  document.getElementById("paie-promo-txt").innerHTML = all
+    ? `🎖️ Grade actuel depuis le <b>${paieFr(depuis)}</b> (après cette période) : les heures de cette période sont payées au <b>tarif de l'ancien grade</b>. Vérifiez le tarif ci-dessous.`
+    : `🎖️ Promotion le <b>${paieFr(depuis)}</b> : les heures faites <b>avant</b> cette date sont payées au <b>tarif de l'ancien grade</b>, les suivantes au nouveau. Vérifiez le tarif ci-dessous.`;
+  box.style.display = "";
+}
+function paieCalc(){
+  const heures = Math.round(parseFloat(document.getElementById("paie-heures").value)||0);
+  if(!paieSplit) return {heures, base:heures*currentPaieTarif, lignes:null};
+  let oh = paieSplit.all ? heures : Math.round(parseFloat(document.getElementById("paie-old-h").value)||0);
+  oh = Math.max(0, Math.min(oh, heures));
+  const ot = parseInt(document.getElementById("paie-old-tarif").value)||currentPaieTarif;
+  const nh = heures-oh;
+  const veille = new Date(new Date(paieSplit.depuis+"T12:00:00").getTime()-86400000).toISOString().slice(0,10);
+  const lignes = [];
+  if(oh>0) lignes.push({libelle: paieSplit.all ? "Heures de service — ancien grade" : `Heures de service — ancien grade (jusqu'au ${paieFr(veille)})`, heures:oh, tarif:ot});
+  if(nh>0) lignes.push({libelle:`Heures de service — nouveau grade (à partir du ${paieFr(paieSplit.depuis)})`, heures:nh, tarif:currentPaieTarif});
+  return {heures, base: oh*ot+nh*currentPaieTarif, lignes};
+}
 
 async function ouvrirFichePaie(agentNom, svc, role, formateur) {
   svc = svc || myService();
@@ -12366,6 +12418,7 @@ async function refreshPaieForm(mois, annee) {
   const agentNom = currentPaieAgent;
   const heuresCalc = Math.round(heuresPourAgent(agentNom, mois, annee, svc)/60);
   document.getElementById("paie-heures").value = heuresCalc;
+  paieSetupPromo(mois, annee, heuresCalc);
 
   paiePrimes = [];
   try {
@@ -12406,7 +12459,7 @@ function supprimerPrimePaie(idx) {
 function recomputePaie() {
   const heures = Math.round(parseFloat(document.getElementById("paie-heures").value)||0);
   document.getElementById("paie-heures").value = heures;
-  const salaireBase = heures*currentPaieTarif;
+  const salaireBase = paieCalc().base;
   document.getElementById("paie-salaire-base").value = fmtEuro(salaireBase);
   const primesEl = document.getElementById("paie-primes-liste");
   primesEl.innerHTML = paiePrimes.map((p,i)=>`
@@ -12424,7 +12477,8 @@ function recomputePaie() {
 
 function collectPaieData() {
   const heures = Math.round(parseFloat(document.getElementById("paie-heures").value)||0);
-  const salaireBase = heures*currentPaieTarif;
+  const pc = paieCalc();
+  const salaireBase = pc.base;
   const totalPrimes = paiePrimes.reduce((s,p)=>s+p.montant,0);
   const moisNoms = ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
   return {
@@ -12436,6 +12490,7 @@ function collectPaieData() {
     heures_service: heures,
     tarif_horaire: currentPaieTarif,
     salaire_base: salaireBase,
+    ...(pc.lignes ? {detail_heures: pc.lignes} : {}),
     primes: paiePrimes,
     total_primes: totalPrimes,
     total: salaireBase+totalPrimes,
@@ -12447,7 +12502,12 @@ async function enregistrerFichePaie() {
   if(!data.agent_nom) return;
   try {
     const payload = {...data, created_by: identityLabel(), statut: "En attente"};
-    const r = await fetch(SB_URL+"/rest/v1/fiches_paie", {method:"POST", headers:{...H,"Prefer":"return=minimal"}, mode:"cors", body:JSON.stringify(payload)});
+    let r = await fetch(SB_URL+"/rest/v1/fiches_paie", {method:"POST", headers:{...H,"Prefer":"return=minimal"}, mode:"cors", body:JSON.stringify(payload)});
+    if(!r.ok && payload.detail_heures) {
+      const {detail_heures, ...sans} = payload;
+      r = await fetch(SB_URL+"/rest/v1/fiches_paie", {method:"POST", headers:{...H,"Prefer":"return=minimal"}, mode:"cors", body:JSON.stringify(sans)});
+      if(r.ok) toast("Fiche enregistrée sans le détail par grade : exécutez ajout_detail_heures_paie.sql dans Supabase.","#F0A840");
+    }
     if(!r.ok) throw new Error(await r.text());
     logActivity("fiche_paie_creee", `Fiche de paie créée pour ${data.agent_nom} (${data.periode_label}) — ${fmtEuro(data.total)}`);
     toast("✓ Fiche de paie enregistrée");
@@ -12523,7 +12583,7 @@ function buildPaieInner(d) {
       <colgroup><col style="width:46%"><col style="width:16%"><col style="width:18%"><col style="width:20%"></colgroup>
       <thead><tr><th>Désignation</th><th class="c">Quantité</th><th class="c">Taux</th><th class="r">Montant</th></tr></thead>
       <tbody>
-        <tr><td>Heures de service</td><td class="c">${d.heures_service} h</td><td class="c">${fmtEuro(tarif)}</td><td class="r">${fmtEuro(d.salaire_base)}</td></tr>
+        ${(Array.isArray(d.detail_heures)&&d.detail_heures.length) ? d.detail_heures.map(l=>`<tr><td>${escHtml(l.libelle)}</td><td class="c">${l.heures} h</td><td class="c">${fmtEuro(l.tarif)}</td><td class="r">${fmtEuro(l.heures*l.tarif)}</td></tr>`).join("") : `<tr><td>Heures de service</td><td class="c">${d.heures_service} h</td><td class="c">${fmtEuro(tarif)}</td><td class="r">${fmtEuro(d.salaire_base)}</td></tr>`}
         ${primesRows}
       </tbody>
     </table>
