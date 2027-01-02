@@ -12381,8 +12381,11 @@ function paieCalc(){
   const nh = heures-oh;
   const veille = new Date(new Date(paieSplit.depuis+"T12:00:00").getTime()-86400000).toISOString().slice(0,10);
   const lignes = [];
-  if(oh>0) lignes.push({libelle: paieSplit.all ? "Heures de service — ancien grade" : `Heures de service — ancien grade (jusqu'au ${paieFr(veille)})`, heures:oh, tarif:ot});
-  if(nh>0) lignes.push({libelle:`Heures de service — nouveau grade (à partir du ${paieFr(paieSplit.depuis)})`, heures:nh, tarif:currentPaieTarif});
+  const nomAncien = {300:"Agent",350:"Formateur",450:"Responsable",550:"PDG"}[ot] || "Ancien grade";
+  const g = (effectifsComptesCache||[]).find(c=>`${c.prenom||""} ${c.nom||""}`.trim()===currentPaieAgent && c.service===currentPaieService);
+  const nomNouveau = g ? accountRoleLabel(g) : "Nouveau grade";
+  if(oh>0) lignes.push({libelle: paieSplit.all ? `Heures de service — ${nomAncien}` : `Heures de service — ${nomAncien} (jusqu'au ${paieFr(veille)})`, heures:oh, tarif:ot});
+  if(nh>0) lignes.push({libelle:`Heures de service — ${nomNouveau} (à partir du ${paieFr(paieSplit.depuis)})`, heures:nh, tarif:currentPaieTarif});
   return {heures, base: oh*ot+nh*currentPaieTarif, lignes};
 }
 
@@ -12433,7 +12436,7 @@ async function refreshPaieForm(mois, annee) {
       if(!evt || !evt.date_evenement || !p.heures) return;
       const d = new Date(evt.date_evenement);
       if(d.getMonth()===mois && d.getFullYear()===annee) {
-        paiePrimes.push({libelle:`Prime événement — ${evt.nom} (${p.heures} h × ${fmtEuro(TARIF_HEURE_EVENEMENT)})`, montant: p.heures*TARIF_HEURE_EVENEMENT, auto:true});
+        paiePrimes.push({libelle:`Prime événement — ${evt.nom}`, qte:p.heures, taux:TARIF_HEURE_EVENEMENT, montant: p.heures*TARIF_HEURE_EVENEMENT, auto:true});
       }
     });
   } catch(e) { console.warn("chargement primes événements:", e.message); }
@@ -12464,7 +12467,7 @@ function recomputePaie() {
   const primesEl = document.getElementById("paie-primes-liste");
   primesEl.innerHTML = paiePrimes.map((p,i)=>`
     <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--text2);padding:5px 0;">
-      <span>${esc(p.libelle)}</span>
+      <span>${esc(p.libelle)}${p.qte!=null?` <span style="color:var(--text3);">(${p.qte} h × ${fmtEuro(p.taux)})</span>`:""}</span>
       <span style="display:flex;align-items:center;gap:8px;">
         <strong style="color:#52D98B;">${fmtEuro(p.montant)}</strong>
         <button class="btn btn-ghost btn-sm" style="padding:2px 7px;" onclick="supprimerPrimePaie(${i})">✕</button>
@@ -12524,7 +12527,11 @@ function buildPaieInner(d) {
   const statut = d.statut || "En attente";
   const numero = "FP-" + (d.annee||new Date().getFullYear()) + String(d.mois||new Date().getMonth()+1).padStart(2,"0") + (d.id ? "-"+String(d.id).replace(/[^a-zA-Z0-9]/g,"").slice(0,4).toUpperCase() : "");
   const dateFr = (d.created_at ? new Date(d.created_at) : new Date()).toLocaleDateString("fr-FR");
-  const primesRows = primes.map(p=>`<tr><td>${escHtml(p.libelle)}</td><td class="c">Prime</td><td class="c">—</td><td class="r">${fmtEuro(p.montant)}</td></tr>`).join("");
+  const primesRows = primes.map(p=>{
+    let lib = p.libelle||"", qte = p.qte, taux = p.taux;
+    if(qte==null) { const m = lib.match(/\s*\((\d+(?:[.,]\d+)?)\s*h\s*[×x]\s*[^)]*\)\s*$/); if(m) { qte = parseFloat(m[1].replace(",",".")); taux = qte ? p.montant/qte : null; lib = lib.slice(0,m.index); } }
+    return `<tr><td>${escHtml(lib)}</td><td class="c">${qte!=null ? qte+" h" : "—"}</td><td class="c">${taux!=null ? fmtEuro(taux) : "—"}</td><td class="r">${fmtEuro(p.montant)}</td></tr>`;
+  }).join("");
   const stamp = statut==="Versée" ? "VERSÉE" : statut==="Refusée" ? "REFUSÉE" : "BULLETIN";
   const css = `
 .pay-page{box-sizing:border-box;width:700px;background:#fff;padding:0;font-family:'Barlow','Segoe UI',Arial,sans-serif;color:#14213A;position:relative;border-left:7px solid #0A6CE8;}
@@ -15057,6 +15064,9 @@ async function renderHomePulse() {
     ${(role==="responsable"||role==="pdg"||role==="admin") ? `<div class="hp-feed"><div class="hp-t">Fil d'activité</div>${feed.length ? feed.slice(0,9).map(f=>`<div class="hp-it"><span class="hp-ic">${f.ic}</span><span class="hp-tx">${f.txt}</span><time>${_ago(f.t)}</time></div>`).join("") : '<div class="hp-none">Rien à signaler depuis hier.</div>'}</div>` : ""}</section>`;
   host.querySelector(".hm-head").insertAdjacentHTML("afterend", html);
 }
+
+// Les fenêtres (alert-popup) sont rattachées à <body> pour toujours passer au-dessus de la barre du haut
+(function(){ try { document.querySelectorAll(".alert-popup").forEach(el=>{ if(el.parentElement!==document.body) document.body.appendChild(el); }); } catch(e){} })();
 </script>
 </body>
 </html>
