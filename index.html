@@ -2577,6 +2577,8 @@ html.ev-pride body::before{height:5px;background-size:200% 100%;animation:pr-shi
 .ci-row:hover .ci-go{opacity:.9;}
 
 #page-cal-interne>.card{grid-column:1/-1;}
+
+#doc-preview-modal{z-index:700;}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
@@ -15066,7 +15068,7 @@ async function renderHomePulse() {
 }
 
 // Les fenêtres (alert-popup) sont rattachées à <body> pour toujours passer au-dessus de la barre du haut
-(function(){ try { document.querySelectorAll(".alert-popup").forEach(el=>{ if(el.parentElement!==document.body) document.body.appendChild(el); }); } catch(e){} })();
+(function(){ try { document.querySelectorAll(".alert-popup").forEach(el=>{ document.body.appendChild(el); }); } catch(e){} })();
 </script>
 </body>
 </html>
